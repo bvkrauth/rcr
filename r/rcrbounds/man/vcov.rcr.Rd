@@ -21,7 +21,7 @@ point-identified parameters of the rcr model object.
 of an rcr model object.
 }
 \examples{
-\dontshow{if (reticulate::py_module_available("rcrbounds")) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
 # Estimate the model
 result <- rcr(weight ~ Time | Diet, ChickWeight)
 # Use coef() to recover the coefficients

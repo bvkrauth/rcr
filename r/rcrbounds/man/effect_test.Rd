@@ -30,7 +30,7 @@ confidence interval.  As a result, this function reports a p-value but
 there is no test statistic.
 }
 \examples{
-\dontshow{if (reticulate::py_module_available("rcrbounds")) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
 # Estimate the model
 result <- rcr(weight ~ Time | Diet, ChickWeight)
 # Use effect_test() with no options to test the null of zero effect

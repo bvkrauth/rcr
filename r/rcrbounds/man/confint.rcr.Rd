@@ -43,7 +43,7 @@ confidence limits for each parameter
 in an RCR model.
 }
 \examples{
-\dontshow{if (reticulate::py_module_available("rcrbounds")) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
 # Estimate the model
 result <- rcr(weight ~ Time | Diet, ChickWeight)
 # Use confint() to produce the confidence intervals

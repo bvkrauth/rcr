@@ -94,7 +94,7 @@ the treatment variable, and \code{c1}, \code{c2}, etc. are the control
 variables.
 }
 \examples{
-\dontshow{if (reticulate::py_module_available("rcrbounds")) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
 # A simple example with default options
 rcr(weight ~ Time | Diet, ChickWeight)
 # Use rc_range to change the range of values for the

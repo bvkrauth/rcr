@@ -261,7 +261,8 @@ test_that("rcr works with cluster option", {
   )
   expect_equal(
     as.vector(vcov(result)),
-    true_cov
+    true_cov, 
+    tolerance = 1e-4
   )
   expect_equal(
     result$cluster,

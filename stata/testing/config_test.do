@@ -45,6 +45,13 @@ else {
     }
 }
 
+* Stop and issue an error message if Python is not supported, unless the 
+* optional argument "fortranok" has been provided
+if (regexmatch("`0'", "fortranok",1) == 0) & ("${exe}" != "python") {
+	di as error "Python RCR not available, add FORTRANOK to use Fortran instead"
+	exit 7100
+}
+
 * Set tolerances for numeric comparisons.  The Windows Python version
 * is the "base" version for regular testing.  So we need to catch
 * any changes to that even if fairly small.  For the other platforms,

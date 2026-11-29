@@ -43,6 +43,8 @@ do test_save `0'
 do test_details `0'
 * Test RESCALE option
 do test_rescale `0'
+* Test EXE option
+do test_exe `0'
 * Test NLCOM postestimation command
 do test_nlcom `0'
 * Test TESTNL postestimation command

@@ -5,9 +5,16 @@
 ******************************************************************************
 * Set environment
 clear all
-adopath ++ ../
+* If the optional argument "installed" is given, use the installed RCR version
+* Otherwise, use the version in the folder just below this one
+if regexmatch("`0'", "installed",1) {
+	capture adopath - "../"
+}
+else {
+	adopath ++ ../
+}
 
-* Set scheme for graphs
+* Set scheme for graphs to ensure consistent formatting
 set scheme s2mono
 
 * Get test data

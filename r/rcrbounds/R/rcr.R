@@ -150,6 +150,15 @@ rcr <- function(formula,
   mt_z <- stats::delete.response(stats::terms(formula, data = data, rhs = 2))
   exog <- stats::model.matrix(mt_z, mf, contrasts)
   endog <- cbind(y, x)
+  if (NCOL(y) != 1){
+    stop("Invalid RCR formula: need exactly one outcome variable")
+  }
+  if (NCOL(x) != 1){
+    stop("Invalid RCR formula: need exactly one treatment variable")
+  }
+  if (NCOL(exog) < 2){
+    stop("Invalid RCR formula: need at least one control variable")
+  }
   weights <- stats::model.weights(mf)
   if (is.null(cluster)) {
     cov_type <- "nonrobust"
@@ -157,6 +166,9 @@ rcr <- function(formula,
     cov_type <- "cluster"
   }
   result <- list()
+  if ((!is.numeric(rc_range)) | (length(rc_range) != 2)) {
+    stop("Invalid rc_range")
+  }
   python_result <- rcr_fit(endog, exog,
     vceadj = vceadj,
     rc_range = rc_range,

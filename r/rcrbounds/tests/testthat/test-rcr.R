@@ -130,6 +130,43 @@ test_that("rcr allows functions in formulas", {
   )
 })
 
+
+test_that("rcr handles incorrect formulas", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <-  ~ Small_Class | White_Asian
+  f2 <- SAT ~ Small_Class  
+  f3 <- SAT ~ Small_Class + White_Asian | Free_Lunch
+  expect_error(
+    rcr(~ Small_Class | White_Asian,
+        data = testdata
+    ),
+    regexp="need exactly one outcome variable"
+  )
+  expect_error(
+    rcr(SAT + Free_Lunch ~ Small_Class | White_Asian,
+        data = testdata
+    ),
+    regexp="need exactly one outcome variable"
+  )
+  # This one produces a warning
+  expect_error(
+    suppressWarnings(
+      rcr(SAT ~ Small_Class,
+          data = testdata
+          )
+      ),
+    regexp="need at least one control variable"
+  )
+  expect_error(
+    rcr(SAT ~ Small_Class + White_Asian | Free_Lunch,
+        data = testdata
+        ),
+    regexp="need exactly one treatment variable"
+  )
+})
+
+
 test_that("rcr does not require data argument", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))
@@ -302,6 +339,27 @@ test_that("rcr works with rc_range option", {
   expect_equal(
     as.vector(result$coefficients[4:5]),
     c(-Inf, Inf)
+  )
+  expect_error(
+    rcr(f1,
+        data = testdata,
+        rc_range = NULL
+    ),
+    regexp="Invalid rc_range"
+  )
+  expect_error(
+    rcr(f1,
+        data = testdata,
+        rc_range = c(1,2,3)
+    ),
+    regexp="Invalid rc_range"
+  )
+  expect_error(
+    rcr(f1,
+        data = testdata,
+        rc_range = c("Apple","Banana")
+    ),
+    regexp="Invalid rc_range"
   )
 })
 

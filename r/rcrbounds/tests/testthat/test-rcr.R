@@ -862,3 +862,32 @@ test_that("plot method works with label options", {
   ))
   expect_snapshot_file(path, name = "plt-lab1.png")
 })
+
+
+test_that("plot method works with missing python object", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1,
+              data = testdata
+  )
+  rcr2 <- rcr(f1,
+              data = testdata,
+              pyobj=FALSE
+  )
+  path <- tempfile(fileext = ".rds")
+  saveRDS(rcr1,path)
+  rcr3 <- readRDS(path)
+  expect_true(is.null(rcr2$pyobj))
+  expect_error(plot(rcr2),
+               regexp=NULL
+  )
+  expect_true(reticulate::py_is_null_xptr(rcr3$pyobj))
+  expect_error(plot(rcr3),
+               regexp=NULL
+  )
+})
+
+

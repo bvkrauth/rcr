@@ -626,9 +626,12 @@ plot.rcr <- function(x,
                      col = "black",
                      lty = c("solid", "dotted", "dashed"),
                      ...) {
-  # Regenerate Python object if needed
+  # No python object
+  if (is.null(x$pyobj)) {
+    stop("RCR object does not have a saved python object, re-run rcr")
+  }
   if (reticulate::py_is_null_xptr(x$pyobj)) {
-    x <- eval(x$call)
+    stop("RCR object does not have a saved python object, re-run rcr")
   }
   # Extend colors and line types
   colors <- rep_len(col, 3)

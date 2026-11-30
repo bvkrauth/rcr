@@ -670,6 +670,47 @@ test_that("summary method works with default options", {
 })
 
 
+test_that("summary method works with level and citype", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1,
+              data = testdata
+  )
+  true_level <- 0.9
+  true_citype <- "Imbens-Manski"
+  true_ci <- confint(rcr1,
+                     parm="effect",
+                     level=true_level,
+                     citype=true_citype)
+  result <- summary(rcr1,
+                    level=true_level,
+                    citype=true_citype)
+  expect_equal(
+    result$effect_ci,
+    true_ci
+  )
+  expect_equal(
+    rownames(result$effect_ci),
+    rownames(true_ci)
+  )
+  expect_equal(
+    colnames(result$effect_ci),
+    colnames(true_ci)
+  )
+  expect_equal(
+    result$level,
+    true_level
+  )
+  expect_equal(
+    result$citype,
+    true_citype
+  )
+})
+
+
 test_that("plot method works with default options", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

@@ -622,6 +622,26 @@ test_that("confint method works with citype Imbens-Manksi", {
   )
 })
 
+test_that("effect_ci function works", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1,
+              data = testdata
+  )
+  expect_error(
+    effect_ci(rcr1,
+              citype="NONE"
+              ),
+    regexp=NULL # "need exactly one outcome variable"
+  )
+})
+
+
+
+
 test_that("effect_test method works", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

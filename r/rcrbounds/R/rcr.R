@@ -513,16 +513,8 @@ effect_ci <- function(object,
       }
     }
     ci <- cf
-    if (ses[1] > 0.0) {
-      ci[1] <- cf[1] - cv_mid * ses[1]
-    } else {
-      ci[1] <- -Inf
-    }
-    if (ses[2] > 0.0) {
-      ci[2] <- cf[2] + cv_mid * ses[2]
-    } else {
-      ci[2] <- Inf
-    }
+    ci[1] <- cf[1] - cv_mid * ses[1]
+    ci[2] <- cf[2] + cv_mid * ses[2]
   }
   if (is.null(ci)) {
     msg <- paste("Invalid citype:", citype)

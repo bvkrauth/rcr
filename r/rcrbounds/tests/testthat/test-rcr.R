@@ -789,6 +789,42 @@ test_that("summary method works with level and citype", {
 })
 
 
+test_that("print.summary.rcr works with default options", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- summary(
+    rcr(f1,
+        data = testdata
+    )
+  )
+  true_output <- c(
+    "",                                              
+    "Call:",                                         
+    "rcr(formula = f1, data = testdata)",            
+    "",           
+    "Coefficients:",
+    "          Estimate Std. Error t value Pr(>|t|)",
+    "rcInf        12.31      2.098   5.867 4.44e-09",
+    "effectInf     8.17     30.607   0.267 7.90e-01",
+    "rc0          28.94    108.519   0.267 7.90e-01",
+    "effectL       5.14      0.957   5.366 8.04e-08",
+    "effectH       5.20      0.656   7.924 2.30e-15",
+    "---",
+    "conservative confidence interval:",
+    "       2.5  % 97.5  %",
+    "effect   3.26    6.49"
+    )
+  result <- capture.output(print(rcr1, digits = 3))
+  expect_equal(
+    result,
+    true_output
+  )
+})
+
+
 test_that("plot method works with default options", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

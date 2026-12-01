@@ -42,7 +42,6 @@ from datetime import datetime
 
 # Third party imports
 import numpy as np
-from numpy.linalg import inv
 import pandas as pd
 import scipy.optimize
 import scipy.stats
@@ -1754,15 +1753,17 @@ def simplify_moments(moment_vector):
                              moment_vector[k - 2]*moment_vector[k - 3])
     # The XX matrix could be singular, so catch that exception
     try:
-        invXX = inv(XX)
+        # Regression coefficients of y and z on X, from E(XX')b = E(XY)
+        # and E(XX')g = E(XZ). Solving is more accurate than inverting.
+        coefs = np.linalg.solve(XX, np.column_stack((XY, XZ)))
         # varYhat
-        simplified_moments[3] = (XY.T @ invXX @ XY -
+        simplified_moments[3] = (XY @ coefs[:, 0] -
                                  moment_vector[k - 3] ** 2)
         # varZhat
-        simplified_moments[4] = (XZ.T @ invXX @ XZ -
+        simplified_moments[4] = (XZ @ coefs[:, 1] -
                                  moment_vector[k - 2] ** 2)
         # covYZhat
-        simplified_moments[5] = (XY.T @ invXX @ XZ -
+        simplified_moments[5] = (XY @ coefs[:, 1] -
                                  moment_vector[k - 2] * moment_vector[k - 3])
     except np.linalg.LinAlgError:
         # These values will return as NaN
@@ -2321,14 +2322,9 @@ def robust_cov(dat,
         ubarmat = umat
         dofadj = nobs/(nobs-1)
     else:
-        ubar = resid.groupby(groupvar).sum()
         ngroups = sum(pd.Series(weights).groupby(groupvar).sum() > 0)
-        bothu = resid.join(ubar,
-                           on=groupvar,
-                           how="right",
-                           rsuffix=".ubar").sort_index()
-        ubarmat = np.asarray(bothu.loc[:,
-                                       bothu.columns.str.endswith('.ubar')])
+        # Each row's group total of the residuals
+        ubarmat = np.asarray(resid.groupby(groupvar).transform("sum"))
         ubarmat = (ubarmat.T * weights).T
         dofadj = ngroups / (ngroups - 1)
     out = np.dot(ubarmat.T, umat) * dofadj

@@ -34,7 +34,7 @@ from rcrbounds import RCR
 # check for "all" argument
 SHOW_ALL = any(x.lower() == "all" for x in sys.argv)
 # Load example data from the paper - Project STAR
-dat = pd.read_stata("http://www.sfu.ca/~bkrauth/code/rcr_example.dta")
+dat = pd.read_stata("https://www.sfu.ca/~bkrauth/code/rcr_example.dta")
 clust = dat["TCHID"]
 wt = np.mod(clust, 2)
 

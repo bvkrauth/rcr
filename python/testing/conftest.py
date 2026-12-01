@@ -105,7 +105,7 @@ def fixture_dat():
     """get test data (local copy if available, otherwise web page)"""
     fname = os.path.join(FIXTURE_DIR, "rcr_example.dta")
     if not os.path.exists(fname):
-        fname = "http://www.sfu.ca/~bkrauth/code/rcr_example.dta"
+        fname = "https://www.sfu.ca/~bkrauth/code/rcr_example.dta"
     return pd.read_stata(fname)
 
 

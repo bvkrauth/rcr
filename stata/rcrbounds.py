@@ -193,7 +193,7 @@ class RCR:
     Examples
     --------
     Setup:
-    >>> dat = pd.read_stata("http://www.sfu.ca/~bkrauth/code/rcr_example.dta")
+    >>> dat = pd.read_stata("https://www.sfu.ca/~bkrauth/code/rcr_example.dta")
     >>> dat["Intercept"] = 1.0
     >>> endog = dat[["SAT", "Small_Class"]]
     >>> exog = dat[["Intercept", "White_Asian", "Girl",
@@ -468,7 +468,7 @@ class RCRResults:
     Examples
     --------
     Setup:
-    >>> dat = pd.read_stata("http://www.sfu.ca/~bkrauth/code/rcr_example.dta")
+    >>> dat = pd.read_stata("https://www.sfu.ca/~bkrauth/code/rcr_example.dta")
     >>> dat["Intercept"] = 1.0
     >>> endog = dat[["SAT", "Small_Class"]]
     >>> exog = dat[["Intercept", "White_Asian", "Girl",

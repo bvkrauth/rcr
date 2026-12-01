@@ -31,7 +31,7 @@ from which \code{rcr} is called.}
 
 \item{rc_range}{An optional numeric vector of length two indicating
 the assumed range for the relative correlation parameter
-lambda.\code{-Inf} is allowed for the lower bound, and \code{Inf} is
+lambda. \code{-Inf} is allowed for the lower bound, and \code{Inf} is
 allowed for the upper bound.}
 
 \item{subset}{An optional vector specifying a subset of observations
@@ -66,9 +66,9 @@ a list containing the following components:
 \item{\code{coefficients}}{a named vector of coefficients}
 \item{\code{cov.unscaled}}{the estimated covariance matrix for \code{coefficients}}
 \item{\code{na.action}}{(where relevant) information returned by model.frame on
-the special handling of NAs..}
+the special handling of NAs.}
 \item{\code{xlevels}}{(where relevant) a record of the levels of the factors
-used in fitting..}
+used in fitting.}
 \item{\code{call}}{the matched call.}
 \item{\code{terms}}{the terms object used.}
 \item{\code{model}}{if requested (the default), the model frame used.}
@@ -79,7 +79,7 @@ returned by \code{\link[=rcr_fit]{rcr_fit()}}. }
 }
 }
 \description{
-\code{rcr()} estimates the linear casual effect of a scalar explanatory
+\code{rcr()} estimates the linear causal effect of a scalar explanatory
 variable on a scalar outcome, under a relative correlation restriction
 of the form described in Krauth (2016).
 }

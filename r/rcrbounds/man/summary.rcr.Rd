@@ -35,7 +35,7 @@ passed to \code{print()}}
 of a call to \code{summary.rcr}.}
 }
 \value{
-\code{summary.rcr()} returns an object of class "\code{rcr.summary}", which
+\code{summary.rcr()} returns an object of class "\code{summary.rcr}", which
 is a list containing the following components:
 \describe{
 \item{\code{call}}{the matched call.}

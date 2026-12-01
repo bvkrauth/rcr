@@ -632,7 +632,7 @@ test_that("confint method works with citype upper", {
   )
 })
 
-test_that("confint method works with citype Imbens-Manksi", {
+test_that("confint method works with citype Imbens-Manski", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))
   f1 <- SAT ~ Small_Class | White_Asian + Girl +

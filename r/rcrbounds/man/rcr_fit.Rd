@@ -21,13 +21,13 @@ rcr_fit(
 endogenous (outcome and treatment) variables
 in the model}
 
-\item{exog}{A matix or \code{data.frame} representing
+\item{exog}{A matrix or \code{data.frame} representing
 the exogenous (control) variables in the model.
 Its first column must be an intercept.}
 
 \item{rc_range}{An optional numeric vector of length two indicating
 the assumed range for the relative correlation parameter
-lambda.\code{-Inf} is allowed for the lower bound, and \code{Inf} is
+lambda. \code{-Inf} is allowed for the lower bound, and \code{Inf} is
 allowed for the upper bound.}
 
 \item{weights}{An optional vector of weights to be used in the fitting

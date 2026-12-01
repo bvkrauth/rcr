@@ -44,7 +44,7 @@ install_rcrpy <- function(pip = TRUE,
 
 #' Estimate an RCR model
 #'
-#' `rcr()` estimates the linear casual effect of a scalar explanatory
+#' `rcr()` estimates the linear causal effect of a scalar explanatory
 #' variable on a scalar outcome, under a relative correlation restriction
 #' of the form described in Krauth (2016).
 #'
@@ -70,7 +70,7 @@ install_rcrpy <- function(pip = TRUE,
 #'        from which `rcr` is called.
 #' @param rc_range An optional numeric vector of length two indicating
 #'        the assumed range for the relative correlation parameter
-#'        lambda.`-Inf` is allowed for the lower bound, and `Inf` is
+#'        lambda. `-Inf` is allowed for the lower bound, and `Inf` is
 #'        allowed for the upper bound.
 #' @param subset An optional vector specifying a subset of observations
 #'        to be used in the fitting process.
@@ -97,9 +97,9 @@ install_rcrpy <- function(pip = TRUE,
 #'   \item{`coefficients`}{a named vector of coefficients}
 #'   \item{`cov.unscaled`}{the estimated covariance matrix for `coefficients`}
 #'   \item{`na.action`}{(where relevant) information returned by model.frame on
-#'     the special handling of NAs..}
+#'     the special handling of NAs.}
 #'   \item{`xlevels`}{(where relevant) a record of the levels of the factors
-#'     used in fitting..}
+#'     used in fitting.}
 #'   \item{`call`}{the matched call.}
 #'   \item{`terms`}{the terms object used.}
 #'   \item{`model`}{if requested (the default), the model frame used.}
@@ -232,7 +232,7 @@ rcr <- function(formula,
 #' @param endog A matrix or `data.frame` representing the
 #'              endogenous (outcome and treatment) variables
 #'              in the model
-#' @param exog A matix or `data.frame` representing
+#' @param exog A matrix or `data.frame` representing
 #'              the exogenous (control) variables in the model.
 #'              Its first column must be an intercept.
 #' @param groupvar An optional cluster ID variable for
@@ -419,7 +419,7 @@ confint.rcr <- function(object,
 #'        of a call to `summary.rcr`.
 #' @param ... Additional arguments (e.g., `digits`) to be
 #'        passed to `print()`
-#' @returns `summary.rcr()` returns an object of class "`rcr.summary`", which
+#' @returns `summary.rcr()` returns an object of class "`summary.rcr`", which
 #' is a list containing the following components:
 #' \describe{
 #'   \item{`call`}{the matched call.}
@@ -632,7 +632,7 @@ effect_test <- function(object, h0 = 0.0) {
 #' @param col A vector of colors to be used for the model elements.  `col[1]`
 #'            will be the color of the `lambda(beta_x)` function, `col[2]` will
 #'            be the color of the vertical line depicting `effectInf`, and
-#'            `col[3]`will be the color of the horizontal line depicting
+#'            `col[3]` will be the color of the horizontal line depicting
 #'            `rcInf`. If fewer than 3 colors are provided, `plot.rcr` will
 #'            cycle through the provided colors. Colors can be provided as
 #'            simple names, or in any other form described in the "Color
@@ -640,7 +640,7 @@ effect_test <- function(object, h0 = 0.0) {
 #' @param lty A vector of line types to be used for the model elements. `lty[1]`
 #'            will be the type of the `lambda(beta_x)` function, `lty[2]` will
 #'            be the type of the vertical line depicting `effectInf`, and
-#'            `lty[3]`will be the type of the horizontal line depicting `rcInf`.
+#'            `lty[3]` will be the type of the horizontal line depicting `rcInf`.
 #'            If fewer than 3 line types are provided, `plot.rcr` will cycle
 #'            through the provided line types. Line types can be provided as
 #'            simple names, or in any other form described in the "Line Type

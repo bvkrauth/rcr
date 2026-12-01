@@ -86,9 +86,9 @@ abbreviations of the function/feature under test (e.g. `test_em.py` → `estimat
 CI runs on pushes, pull requests, manual dispatch, and monthly on `master` (scheduled runs
 open a GitHub issue if they fail):
 - `.github/workflows/test-python-package.yml` runs pytest on Windows/macOS/Linux across
-  Python 3.10, 3.12 and 3.15, plus one job on Python 3.10 with the oldest supported
+  Python 3.11, 3.13 and 3.15, plus one job on Python 3.11 with the oldest supported
   dependency versions (the lower bounds in `pyproject.toml`; keep the two in sync).
-  The Ubuntu/Python 3.12 job also measures coverage and fails if it drops below
+  The Ubuntu/Python 3.13 job also measures coverage and fails if it drops below
   `fail_under` in `[tool.coverage.report]`.
 - `.github/workflows/test-upcoming.yml` (monthly, manual, and on PRs that change it) runs pytest against
   pre-release dependencies and the next, in-development Python version, as an early warning.

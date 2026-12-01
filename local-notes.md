@@ -44,7 +44,9 @@ Once a year, ideally in the fall after the new Python version comes out in
 October:
 
 1. Add the new Python version to the test matrix in
-   `test-python-package.yml`, and move `test-upcoming.yml` on to the next
+   `test-python-package.yml` (the matrix tests the oldest supported
+   version, the newest, and one in between, which also runs the coverage
+   check), and move `test-upcoming.yml` on to the next
    development version (the `python-version` in both of its jobs).
 2. Drop Python versions that have reached end of life (see
    <https://devguide.python.org/versions/>). Raise `requires-python` in
@@ -149,7 +151,7 @@ push to the `devel` and `master` branches, and on request (the "Run workflow"
 button on the Actions tab). The tests are run on virtual machines, and include:
 
 1. Running the unit tests on virtual Windows, MacOS, and Linux machines running
-   Python 3.10, 3.12 and 3.15, plus one Linux job on Python 3.10 with the
+   Python 3.11, 3.13 and 3.15, plus one Linux job on Python 3.11 with the
    oldest dependency versions allowed by `python/pyproject.toml`.
    - The virtual environments start out "clean" and install all required
      dependencies, so they are cleaner tests than the local ones.

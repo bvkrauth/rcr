@@ -417,7 +417,7 @@ class RCRResults:
         parameters [rcInf, effectInf, rc0, effectL, effectH]
     cov_params : ndarray
         A 5 x 5 ndarray representing the estimated covariance matrix
-        for the esimates in params.
+        for the estimates in params.
 
     Attributes
     ----------
@@ -499,21 +499,21 @@ class RCRResults:
         self.details = details
 
     def params_se(self):
-        """Calcuates standard errors for RCR parameter estimates."""
+        """Calculates standard errors for RCR parameter estimates."""
         return np.sqrt(np.diag(self.cov_params))
 
     def params_z(self):
-        """Calcuates z-statistics for RCR parameter estimates."""
+        """Calculates z-statistics for RCR parameter estimates."""
         return self.params / self.params_se()
 
     def params_pvalue(self):
-        """Calcuates asymptotic p-values for RCR parameter estimates."""
+        """Calculates asymptotic p-values for RCR parameter estimates."""
         alpha = scipy.stats.norm.cdf(np.abs(self.params / self.params_se()))
         return 2 * (1.0 - alpha)
 
     def params_ci(self, cilevel=None):
         """
-        Calcuates asymptotic confidence intervals for RCR parameters.
+        Calculates asymptotic confidence intervals for RCR parameters.
 
         Parameters
         ----------
@@ -582,7 +582,7 @@ class RCRResults:
         return effect_ci
 
     def effect_ci_conservative(self, cilevel=None):
-        """Calcuates conservative confidence interval for causal effect."""
+        """Calculates conservative confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         crit = scipy.stats.norm.ppf((100 + cilevel) / 200)
@@ -591,7 +591,7 @@ class RCRResults:
         return np.array([ci_lb, ci_ub])
 
     def effect_ci_upper(self, cilevel=None):
-        """Calcuates upper confidence interval for causal effect."""
+        """Calculates upper confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         crit = scipy.stats.norm.ppf(cilevel / 100)
@@ -600,7 +600,7 @@ class RCRResults:
         return np.array([ci_lb, ci_ub])
 
     def effect_ci_lower(self, cilevel=None):
-        """Calcuates lower confidence interval for causal effect."""
+        """Calculates lower confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         crit = scipy.stats.norm.ppf(cilevel / 100)
@@ -609,7 +609,7 @@ class RCRResults:
         return np.array([ci_lb, ci_ub])
 
     def effect_ci_imbensmanski(self, cilevel=None):
-        """Calcuates Imbens-Manski confidence interval for causal effect."""
+        """Calculates Imbens-Manski confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         cv_min = scipy.stats.norm.ppf(1 - ((100 - cilevel) / 100.0))
@@ -1209,7 +1209,7 @@ def estimate_effect_segments(moment_vector):
     localmax = (rcvec[1 : imax - 1] > rcvec[0 : imax - 2]) & (
         rcvec[1 : imax - 1] > rcvec[2:imax]
     )
-    # The end points are not local max`ima
+    # The end points are not local maxima
     localmax = np.append(np.insert(localmax, [0], [False]), False)
     # Figure out where effect_inf lies in effectVEC.  We need to do this
     # calculation again because we sorted effectVEC
@@ -1257,7 +1257,7 @@ def estimate_effect_segments(moment_vector):
 
 
 def bracket_effect_inf(moment_vector):
-    """Finds effect valus close to effect_inf."""
+    """Finds effect values close to effect_inf."""
     # Get the value of effect_inf.  If we are in this function it should be
     # finite.
     effect_inf = effectinf(moment_vector)
@@ -1938,7 +1938,7 @@ def scalar_rcfast(effect, simplified_moments):
 
 
 def negative_rcfast(effect, simplified_moments):
-    """Calcualtes -rc(effect)."""
+    """Calculates -rc(effect)."""
     return -scalar_rcfast(effect, simplified_moments)
 
 
@@ -1977,7 +1977,7 @@ def rc0_fun(moment_vector):
 
 
 def rc_minus_rc(effect, simplified_moments_and_rc):
-    """Calculates lamba(effect)."""
+    """Calculates lambda(effect)."""
     rc1 = rcfast(effect, simplified_moments_and_rc[1:])
     rc0 = simplified_moments_and_rc[0]
     return rc1 - rc0
@@ -2314,7 +2314,7 @@ def check_weights(weights, nrows):
 
 
 def robust_cov(dat, groupvar=None, weights=None):
-    """Estimates cluster-robust covariance metrix"""
+    """Estimates cluster-robust covariance matrix"""
     resid = pd.DataFrame(dat - np.average(dat, weights=weights, axis=0))
     if weights is None:
         nobs = len(dat)

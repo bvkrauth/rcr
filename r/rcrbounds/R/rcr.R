@@ -1,35 +1,40 @@
-#   Install Package:           'Ctrl + Shift + B'
-#   Check Package:             'Ctrl + Shift + E'
-#   Test Package:              'Ctrl + Shift + T'
-
-
-# global reference to rcrpy (will be initialized in .onLoad)
+# Reference to the rcrbounds Python module (initialized in .onLoad)
 rcrpy <- NULL
 
 .onLoad <- function(libname, pkgname) {
-  reticulate::py_require("rcrbounds")
-  # use superassignment to update global reference to rcrbounds
+  # Declare the Python requirement; unless the user has chosen a Python
+  # environment, reticulate provides one with rcrbounds installed
+  reticulate::py_require("rcrbounds>=3.0")
+  # Delay loading so that Python starts only when it is first needed,
+  # and the user can still choose a Python environment before that
   rcrpy <<- reticulate::import("rcrbounds", delay_load = TRUE)
 }
 
 
 #' Install rcrbounds Python package
 #'
-#' `install_rcrpy()` is a utility function to install the rcrbounds
-#' Python package from the Python Package Index (PyPI). This function
-#' may need to be run once before using the rcrbounds R package.
-#' For most users, this function can be run once with the default
-#' arguments and then ignored.
+#' `install_rcrpy()` installs the rcrbounds Python package from the
+#' Python Package Index (PyPI) into a Python environment of your choice.
+#'
+#' Most users do not need this function. By default, the rcrbounds R
+#' package asks reticulate to provide a Python environment with the
+#' rcrbounds Python package (see [reticulate::py_require()]), and
+#' reticulate does so automatically the first time it is needed.
+#'
+#' Use `install_rcrpy()` only if you manage your own Python environment,
+#' for example one selected with the `RETICULATE_PYTHON` environment
+#' variable or with [reticulate::use_virtualenv()]. Run it once for that
+#' environment, before calling [rcr()].
 #'
 #' @inheritParams reticulate::py_install
-#' @param ... Additional arguments to be passed on to 
-#'            [reticulate::py_install()],
+#' @param ... Additional arguments to be passed on to
+#'            [reticulate::py_install()], such as `envname`.
 #' @returns `install_rcrpy()` returns whatever is returned by the
-#'           call to [reticulate::py_install], usually `NULL`.
+#'           call to [reticulate::py_install()], usually `NULL`.
 #' @seealso [rcr()] to estimate an RCR model,
 #'          [reticulate::py_install()] which this function wraps.
 #' @export
-install_rcrpy <- function(pip=TRUE,
+install_rcrpy <- function(pip = TRUE,
                           ...) {
   reticulate::py_install("rcrbounds",
     pip = pip,
@@ -43,9 +48,10 @@ install_rcrpy <- function(pip=TRUE,
 #' variable on a scalar outcome, under a relative correlation restriction
 #' of the form described in Krauth (2016).
 #'
-#' Most of the calculations are done in an external Python function which
-#' is called by `rcr()`. You may need to call the [install_rcrpy()] function
-#' to install the package the first time you wish to use this function.
+#' Most of the calculations are done by the rcrbounds Python package, which
+#' is called by `rcr()`. The first time you use `rcr()`, reticulate may take
+#' a moment to set up a Python environment with that package; see
+#' [install_rcrpy()] if you prefer to manage your own Python environment.
 #'
 #' The `formula` argument should be in the form
 #' `outcome ~ treatment | c1 + c2 + c3`,

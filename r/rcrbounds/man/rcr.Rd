@@ -84,9 +84,10 @@ variable on a scalar outcome, under a relative correlation restriction
 of the form described in Krauth (2016).
 }
 \details{
-Most of the calculations are done in an external Python function which
-is called by \code{rcr()}. You may need to call the \code{\link[=install_rcrpy]{install_rcrpy()}} function
-to install the package the first time you wish to use this function.
+Most of the calculations are done by the rcrbounds Python package, which
+is called by \code{rcr()}. The first time you use \code{rcr()}, reticulate may take
+a moment to set up a Python environment with that package; see
+\code{\link[=install_rcrpy]{install_rcrpy()}} if you prefer to manage your own Python environment.
 
 The \code{formula} argument should be in the form
 \code{outcome ~ treatment | c1 + c2 + c3},

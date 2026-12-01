@@ -27,10 +27,4 @@ Roxygen: list(markdown = TRUE)
 Imports: 
     Formula,
     reticulate (>= 1.41)
-Config/reticulate:
-  list(
-    packages = list(
-      list(package = "rcrbounds", pip = TRUE)
-    )
-  )
 Config/roxygen2/version: 8.1.1

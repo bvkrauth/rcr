@@ -12,18 +12,26 @@ when Conda environments are used, as otherwise packages will be installed
 from the Conda repositories.}
 
 \item{...}{Additional arguments to be passed on to
-\code{\link[reticulate:py_install]{reticulate::py_install()}},}
+\code{\link[reticulate:py_install]{reticulate::py_install()}}, such as \code{envname}.}
 }
 \value{
 \code{install_rcrpy()} returns whatever is returned by the
-call to \link[reticulate:py_install]{reticulate::py_install}, usually \code{NULL}.
+call to \code{\link[reticulate:py_install]{reticulate::py_install()}}, usually \code{NULL}.
 }
 \description{
-\code{install_rcrpy()} is a utility function to install the rcrbounds
-Python package from the Python Package Index (PyPI). This function
-may need to be run once before using the rcrbounds R package.
-For most users, this function can be run once with the default
-arguments and then ignored.
+\code{install_rcrpy()} installs the rcrbounds Python package from the
+Python Package Index (PyPI) into a Python environment of your choice.
+}
+\details{
+Most users do not need this function. By default, the rcrbounds R
+package asks reticulate to provide a Python environment with the
+rcrbounds Python package (see \code{\link[reticulate:py_require]{reticulate::py_require()}}), and
+reticulate does so automatically the first time it is needed.
+
+Use \code{install_rcrpy()} only if you manage your own Python environment,
+for example one selected with the \code{RETICULATE_PYTHON} environment
+variable or with \code{\link[reticulate:use_virtualenv]{reticulate::use_virtualenv()}}. Run it once for that
+environment, before calling \code{\link[=rcr]{rcr()}}.
 }
 \seealso{
 \code{\link[=rcr]{rcr()}} to estimate an RCR model,

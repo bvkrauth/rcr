@@ -31,7 +31,9 @@ Most of this is automatic:
 - If a scheduled run fails, it opens a GitHub issue titled
   "Scheduled CI failure: ..." (or comments on the open one). A failure in
   "Test Upcoming Releases" is an early warning: something will break when
-  that version is released, so there is usually time to fix it.
+  that version is released, so there is usually time to fix it. Until
+  numpy, scipy etc. publish wheels for the next Python version (usually
+  around its beta releases in May), that job skips its tests with a notice.
 - GitHub pauses scheduled workflows in a public repository after 60 days
   with no activity, and sends an email. To restart them, go to the Actions
   tab, select each workflow, and click "Enable workflow".

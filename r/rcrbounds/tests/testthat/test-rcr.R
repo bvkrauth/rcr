@@ -760,6 +760,33 @@ test_that("confint and summary reject invalid level", {
                regexp = "invalid citype nonexistent")
 })
 
+test_that("summary reports nobs, rc_range, weights and clusters", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, testdata,
+    weights = rep(1, nrow(testdata)), cluster = TCHID,
+    rc_range = c(-Inf, 2)
+  )
+  result <- summary(rcr1)
+  expect_equal(result$nobs, nrow(testdata))
+  expect_equal(result$ngroups, length(unique(testdata$TCHID)))
+  expect_equal(result$rc_range, c(-Inf, 2))
+  expect_true(result$weighted)
+  output <- capture.output(print(result))
+  expect_true(paste("Number of observations:", nrow(testdata), "(weighted)")
+              %in% output)
+  expect_true("Assumed range of rc (lambda): [-Inf, 2]" %in% output)
+  expect_true(paste("Cluster-robust standard errors,",
+                    length(unique(testdata$TCHID)), "clusters") %in% output)
+  # Results saved by earlier versions lack these components
+  rcr1$nobs <- rcr1$ngroups <- rcr1$rc_range <- NULL
+  output <- capture.output(print(summary(rcr1)))
+  expect_false(any(grepl("Number of observations", output)))
+})
+
 test_that("effect_test method works", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))
@@ -933,7 +960,10 @@ test_that("print.summary.rcr works with default options", {
     "---",
     "conservative confidence interval:",
     "       2.5 % 97.5 %",
-    "effect  3.26   6.49"
+    "effect  3.26   6.49",
+    "",
+    "Number of observations: 5839",
+    "Assumed range of rc (lambda): [0, 1]"
     )
   result <- capture.output(print(rcr1, digits = 3))
   expect_equal(

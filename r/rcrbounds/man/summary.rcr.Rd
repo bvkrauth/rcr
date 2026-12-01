@@ -46,6 +46,11 @@ z-statistics and p-values}
 \item{\code{effect_ci}}{the confidence interval for the causal effect}
 \item{\code{citype}}{the confidence interval type used for \code{effect_ci}}
 \item{\code{level}}{the confidence level used for \code{effect_ci}}
+\item{\code{nobs}}{the number of observations used}
+\item{\code{ngroups}}{(where relevant) the number of clusters}
+\item{\code{rc_range}}{the assumed range for the relative correlation
+parameter}
+\item{\code{weighted}}{\code{TRUE} if the model was estimated with weights}
 }
 \code{print.summary.rcr()} returns its own \code{x} argument invisibly.
 }

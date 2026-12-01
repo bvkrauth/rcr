@@ -28,6 +28,9 @@ First release on CRAN.
   supports (currently >= 3.0.1 and < 4.0), and gives a clear error if an
   unsupported version is installed in a Python environment you manage
   yourself.
+* New `nobs()` method. `rcr()` results now include the number of
+  observations, the number of clusters and the `rc_range` used, and
+  `summary()` reports them (#108).
 * `rcr()` checks its formula and `rc_range` and gives clear error messages.
 * `confint()` and `summary()` check `level` and `citype`. In particular,
   `level = 95` is now an error rather than a table of `NaN`.

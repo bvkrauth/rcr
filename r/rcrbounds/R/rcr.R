@@ -514,6 +514,11 @@ confint.rcr <- function(object,
 #'   \item{`effect_ci`}{the confidence interval for the causal effect}
 #'   \item{`citype`}{the confidence interval type used for `effect_ci`}
 #'   \item{`level`}{the confidence level used for `effect_ci`}
+#'   \item{`nobs`}{the number of observations used}
+#'   \item{`ngroups`}{(where relevant) the number of clusters}
+#'   \item{`rc_range`}{the assumed range for the relative correlation
+#'     parameter}
+#'   \item{`weighted`}{`TRUE` if the model was estimated with weights}
 #' }
 #' `print.summary.rcr()` returns its own `x` argument invisibly.
 #' @seealso [rcr()] to estimate the model,
@@ -552,6 +557,10 @@ summary.rcr <- function(object,
   )
   result$citype <- citype
   result$level <- level
+  result$nobs <- object$nobs
+  result$ngroups <- object$ngroups
+  result$rc_range <- object$rc_range
+  result$weighted <- !is.null(object$weights)
   class(result) <- "summary.rcr"
   result
 }
@@ -569,6 +578,24 @@ print.summary.rcr <- function(x, ...) {
     "confidence interval:\n"
   )
   print(x$effect_ci, ...)
+  # Results saved by earlier versions of the package lack these components
+  if (!is.null(x$nobs)) {
+    cat("\nNumber of observations:", x$nobs)
+    if (isTRUE(x$weighted)) {
+      cat(" (weighted)")
+    }
+    cat("\n")
+  }
+  if (!is.null(x$rc_range)) {
+    cat(
+      "Assumed range of rc (lambda): [",
+      format(x$rc_range[1]), ", ", format(x$rc_range[2]), "]\n",
+      sep = ""
+    )
+  }
+  if (!is.null(x$ngroups)) {
+    cat("Cluster-robust standard errors,", x$ngroups, "clusters\n")
+  }
   invisible(x)
 }
 

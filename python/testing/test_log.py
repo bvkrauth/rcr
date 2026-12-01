@@ -178,3 +178,15 @@ def test_version():
             os.path.abspath(__file__)).rsplit(os.sep, 1)[0]:
         pytest.skip("testing a different copy of rcrbounds")
     assert installed == rcrbounds.__version__
+
+
+def test_log_not_left_open(logfile):
+    """the log file is closed between messages (so Windows can delete it)"""
+    start_logfile(logfile)
+    write_to_logfile("a message")
+    handler = [h for h in rcrbounds.LOGGER.handlers
+               if isinstance(h, logging.FileHandler)][0]
+    assert handler.stream is None
+    os.remove(logfile)
+    write_to_logfile("after removal")
+    assert read_lines(logfile) == ["after removal"]

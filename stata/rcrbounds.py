@@ -2371,8 +2371,9 @@ class _StataLogFormatter(logging.Formatter):
 class _LogFileHandler(logging.FileHandler):
     """File handler for the Stata log file.
 
-    The file is opened lazily on the first message, in append mode.
-    If it cannot be opened or written, a Python warning is issued
+    The file is opened in append mode for each message and closed again
+    right after, so it is never left open (and locked, on Windows) between
+    messages. If it cannot be opened or written, a Python warning is issued
     and the run continues.
     """
 
@@ -2382,29 +2383,29 @@ class _LogFileHandler(logging.FileHandler):
         self.setFormatter(_StataLogFormatter())
 
     def emit(self, record):
+        self.acquire()
         try:
             super().emit(record)
         except OSError:
             # Raised when the file cannot be opened
             self.handleError(record)
+        finally:
+            if self.stream is not None:
+                self.stream.close()
+                self.stream = None
+            self.release()
 
     def handleError(self, record):
         # Called (by StreamHandler.emit) when the file cannot be written
         warnings.warn(f"Cannot write to logfile {self.filename}.")
 
     def truncate(self):
-        """Empties the log file, closing it if it is open."""
-        self.acquire()
+        """Empties the log file."""
         try:
-            if self.stream is not None:
-                self.stream.close()
-                self.stream = None
             with open(self.baseFilename, "w", encoding="utf-8"):
                 pass
         except OSError:
             warnings.warn(f"Cannot write to logfile {self.filename}.")
-        finally:
-            self.release()
 
 
 _LOG_STATE = {"handler": None, "old_level": logging.NOTSET}

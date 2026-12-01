@@ -4,17 +4,15 @@
 \alias{install_rcrpy}
 \title{Install rcrbounds Python package}
 \usage{
-install_rcrpy(method = "auto", conda = "auto")
+install_rcrpy(pip = TRUE, ...)
 }
 \arguments{
-\item{method}{Installation method. By default, "auto" automatically finds a
-method that will work in the local environment. Change the default to force
-a specific installation method. Note that the "virtualenv" method is not
-available on Windows.}
+\item{pip}{Boolean; use \code{pip} for package installation? This is only relevant
+when Conda environments are used, as otherwise packages will be installed
+from the Conda repositories.}
 
-\item{conda}{The path to a \code{conda} executable. Use \code{"auto"} to allow
-\code{reticulate} to automatically find an appropriate \code{conda} binary.
-See \strong{Finding Conda} and \code{\link[reticulate:conda_binary]{conda_binary()}} for more details.}
+\item{...}{Additional arguments to be passed on to
+\code{\link[reticulate:py_install]{reticulate::py_install()}},}
 }
 \value{
 \code{install_rcrpy()} returns whatever is returned by the

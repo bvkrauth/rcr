@@ -22,16 +22,18 @@ rcrpy <- NULL
 #' arguments and then ignored.
 #'
 #' @inheritParams reticulate::py_install
+#' @param ... Additional arguments to be passed on to 
+#'            [reticulate::py_install()],
 #' @returns `install_rcrpy()` returns whatever is returned by the
 #'           call to [reticulate::py_install], usually `NULL`.
 #' @seealso [rcr()] to estimate an RCR model,
 #'          [reticulate::py_install()] which this function wraps.
 #' @export
-install_rcrpy <- function(method = "auto", conda = "auto") {
+install_rcrpy <- function(pip=TRUE,
+                          ...) {
   reticulate::py_install("rcrbounds",
-    pip = TRUE,
-    method = method,
-    conda = conda
+    pip = pip,
+    ...
   )
 }
 

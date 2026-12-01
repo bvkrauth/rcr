@@ -36,17 +36,18 @@ directory).
    `python -m venv .venv`
 4. Activate the virtual environment with:
    `.venv\Scripts\activate`
-5. Install required scripts with:  
-   `python -m pip install numpy pandas scipy statsmodels matplotlib`
-6. Install required scripts for testing with:  
+5. Install rcrbounds, its dependencies, and the testing tools with:  
    `python -m pip install --editable ".[test]" pylint pre-commit`  
-   (from the `python` folder; this installs rcrbounds, pytest, patsy and
-   pytest-cov), then run `pre-commit install` once from the repo root.
+   (from the `python` folder; this installs rcrbounds and its dependencies
+   numpy, pandas, scipy, statsmodels and matplotlib, plus pytest, patsy and
+   pytest-cov). pylint is only needed to run it by hand, since the pre-commit
+   hook installs its own copy.
+6. Run `pre-commit install` once from the repo root.
 
 Other virtual environment commands:
 
-- Check the python version with  
-  `Get-Command python`
+- Check which python is active (it should be the one in `.venv`) with  
+  `Get-Command python` (PowerShell) or `where python` (command prompt)
 - Deactivate the current venv with  
   `deactivate`
 - Remove the venv by deleting the `.venv` folder *after* deactivating.
@@ -86,15 +87,19 @@ To lint locally:
    - a check that `stata/rcrbounds.py` is an exact copy of `python/rcrbounds.py`.
    - pylint, a more extensive linter (settings in `python/.pylintrc`).
 2. After `pre-commit install`, these checks also run automatically on the
-   files changed in each commit.
+   files changed in each commit, including commits made from GitHub Desktop.
+   pre-commit installs ruff and pylint (with rcrbounds' dependencies) in its
+   own environments, so the first run takes a minute or two.
 
 ### Remote testing for Python
 
-Remote tests are automatically run by GitHub whenever a pull request is
-generated. The tests are run on virtual machines, and include:
+Remote tests are automatically run by GitHub on every pull request, on every
+push to the `devel` and `master` branches, and on request (the "Run workflow"
+button on the Actions tab). The tests are run on virtual machines, and include:
 
-1. Running the unit tests on virtual Windows, MacOSX, and Linux machines running
-   at least two versions of Python.
+1. Running the unit tests on virtual Windows, MacOS, and Linux machines running
+   Python 3.10, 3.12 and 3.15, plus one Linux job on Python 3.10 with the
+   oldest dependency versions allowed by `python/pyproject.toml`.
    - The virtual environments start out "clean" and install all required
      dependencies, so they are cleaner tests than the local ones.
 2. Running the same pre-commit lint checks (ruff check, ruff format, the
@@ -105,7 +110,7 @@ generated. The tests are run on virtual machines, and include:
 ### Install testing for Python
 
 "Install" tests are conducted on my computer on an installed distribution of the
-RCRBOUNDS pacakge, making sure dependencies are handled correctly.
+RCRBOUNDS package, making sure dependencies are handled correctly.
 
 1. Open a command prompt and go to the `Python` folder.
 2. Create and activate a virtual environment:
@@ -113,8 +118,8 @@ RCRBOUNDS pacakge, making sure dependencies are handled correctly.
      `python -m venv .venv`
    - Activate the virtual environment with:
      `.venv\Scripts\activate`
-   - Install pytest with:
-     `python -m pip install pytest`
+   - Install pytest and patsy (the tests need both) with:
+     `python -m pip install pytest patsy`
 3. Install the version of RCRBOUNDS you wish to test:
    - To install the public distribution posted at PyPi:  
      `python -m pip install rcrbounds`
@@ -148,11 +153,11 @@ To create a distribution for the Python module:
 2. Update build and twine:  
    `python -m pip install --upgrade build`  
    `python -m pip install --upgrade twine`
-3. Build the distribution:  
+3. Delete any old distributions in the dist folder.
+4. Build the distribution:  
    `python -m build`  
    This will create a distribution (in both `.whl` and `.tar.gz` formats) in the
-   dist folder
-4. Delete any old distributions in the dist folder.
+   dist folder.
 5. Log into testpypi and go to <https://test.pypi.org/manage/account/#api-tokens>
    to get an API token.
 6. Upload the packages to testpypi:  
@@ -169,7 +174,10 @@ To create a distribution for the Python module:
 11. Upload the packages to pypi:  
     `python -m twine upload dist/*`  
     You will be asked for the API token.
-12. Wait a minute or two and install the production rcrbounds:
+12. Uninstall the test rcrbounds, wait a minute or two, and install the
+    production rcrbounds:  
+    `pip uninstall rcrbounds`  
+    `pip install rcrbounds`
 13. Use pytest to "install test" the package as described above.
 
 Additional details are at
@@ -194,7 +202,7 @@ Open Explorer and go to the `stata/testing` folder.
   - issue an error message if the Python version is unavailable.
 - To use another rcr version:
   - Install it in Stata
-  - Add the "installed" option to your test commmands.  For example, you would
+  - Add the "installed" option to your test commands.  For example, you would
     open Stata and run:  
     `do test.do installed`
 - To allow the tests to use the Fortran version:
@@ -270,7 +278,7 @@ To run the current tests:
      the phrase "Adding new file snapshot". This is OK.
 3. To run a single test, use the `test_file()` function with the `desc=`
    optional argument.  For example, to run a simple smoke test:  
-   `test_file("tests/testthat/test-rcr.R",desc="rcr works with default options")`
+   `testthat::test_file("tests/testthat/test-rcr.R",desc="rcr works with default options")`
 
 #### Checking for R
 

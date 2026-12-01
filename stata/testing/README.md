@@ -10,11 +10,11 @@ Tests for the Python module are located in
 
 ### Testing the full Stata package 
 
-`rcr_certification.do` is a Stata do-file that thoroughly tests
+`test.do` is a Stata do-file that thoroughly tests
 the entire Stata package.  To execute the tests, open
 that file in Stata and then execute the Stata command:
 ```stata
-do rcr_certification
+do test
 ```
 The do-file will run through various test cases, and will issue an
 error if any of these cases produce an unexpected result.

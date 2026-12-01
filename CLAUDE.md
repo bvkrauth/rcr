@@ -103,7 +103,7 @@ with `@examplesIf reticulate::py_module_available("rcrbounds")`.
 There is no automated Stata test runner; testing is interactive, from within Stata:
 
 ```stata
-do rcr_certification      // in stata/testing — full package certification suite
+do test                  // in stata/testing — full package test suite
 do rcr_example            // in stata/ — basic smoke test
 ```
 

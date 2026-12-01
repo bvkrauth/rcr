@@ -443,9 +443,6 @@ program define rcr , eclass byable(recall)
     file close `outfile'
     * Read in the data from the file FORTRAN produced
     quietly insheet using "`output_file'", delimiter(" ") double clear
-    * The Python version writes a missing estimate as "." (see below). Make
-    * sure every column is numeric even if all of its values are missing.
-    quietly destring _all, replace
     * Convert it to a matrix which is called "results"
     mkmat _all, matrix(`results')
     * Restore the original data set
@@ -459,7 +456,7 @@ program define rcr , eclass byable(recall)
     }
     if missing(`results'[4,1]) | missing(`results'[5,1]) {
         di as error "The identified set for betax is empty: lambda(betax) " ///
-            "is never between " `lamb'[1,1] " and " `lamb'[1,2] "." _newline ///
+            "is never in [" `lamb'[1,1] ", " `lamb'[1,2] "]." _newline ///
             "Try a different lambda() range."
         exit 498
     }

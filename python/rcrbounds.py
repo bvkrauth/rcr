@@ -47,12 +47,11 @@ import pandas as pd
 import scipy.optimize
 import scipy.stats
 
-try:
-    import statsmodels.iolib as si
-    import statsmodels.iolib.summary as su
-    import matplotlib.pyplot as plt
-except ImportError:
-    pass
+# statsmodels and matplotlib are imported only where they are used, in
+# RCRResults.summary() and RCRResults.rcrplot(). Stata runs this file as a
+# script without installing rcrbounds, and requires only numpy, pandas and
+# scipy, so the script must not need the other two. This also keeps
+# startup fast and away from any graphics backend.
 
 # Local application imports
 # (none)
@@ -325,9 +324,13 @@ class RCR:
         # standard errors are not when the raw moments are large relative
         # to the variances (see issue #11).
         xyz[:, 1:] = xyz[:, 1:] - np.average(xyz[:, 1:], axis=0, weights=self.weights)
-        k = xyz.shape[1]
-        msk = np.triu(np.full((k, k), True)).flatten()
-        xyzzyx = np.apply_along_axis(bkouter, 1, xyz, msk=msk)[:, 1:]
+        # Each row's cross products x_i * x_j for i <= j, in the order of
+        # np.triu_indices, dropping the first (intercept squared, always 1).
+        # The product is stored row by row (C order), as the earlier
+        # row-by-row version did, so np.average sums in the same order and
+        # gives bit-identical moments.
+        iu, ju = np.triu_indices(xyz.shape[1])
+        xyzzyx = np.ascontiguousarray(xyz[:, iu] * xyz[:, ju])[:, 1:]
         moment_vector = np.average(xyzzyx, axis=0, weights=self.weights)
         if estimate_cov:
             if self.weights is None and self.cov_type != "cluster":
@@ -414,7 +417,7 @@ class RCRResults:
         parameters [rcInf, effectInf, rc0, effectL, effectH]
     cov_params : ndarray
         A 5 x 5 ndarray representing the estimated covariance matrix
-        for the esimates in params.
+        for the estimates in params.
 
     Attributes
     ----------
@@ -496,21 +499,21 @@ class RCRResults:
         self.details = details
 
     def params_se(self):
-        """Calcuates standard errors for RCR parameter estimates."""
+        """Calculates standard errors for RCR parameter estimates."""
         return np.sqrt(np.diag(self.cov_params))
 
     def params_z(self):
-        """Calcuates z-statistics for RCR parameter estimates."""
+        """Calculates z-statistics for RCR parameter estimates."""
         return self.params / self.params_se()
 
     def params_pvalue(self):
-        """Calcuates asymptotic p-values for RCR parameter estimates."""
+        """Calculates asymptotic p-values for RCR parameter estimates."""
         alpha = scipy.stats.norm.cdf(np.abs(self.params / self.params_se()))
         return 2 * (1.0 - alpha)
 
     def params_ci(self, cilevel=None):
         """
-        Calcuates asymptotic confidence intervals for RCR parameters.
+        Calculates asymptotic confidence intervals for RCR parameters.
 
         Parameters
         ----------
@@ -579,7 +582,7 @@ class RCRResults:
         return effect_ci
 
     def effect_ci_conservative(self, cilevel=None):
-        """Calcuates conservative confidence interval for causal effect."""
+        """Calculates conservative confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         crit = scipy.stats.norm.ppf((100 + cilevel) / 200)
@@ -588,7 +591,7 @@ class RCRResults:
         return np.array([ci_lb, ci_ub])
 
     def effect_ci_upper(self, cilevel=None):
-        """Calcuates upper confidence interval for causal effect."""
+        """Calculates upper confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         crit = scipy.stats.norm.ppf(cilevel / 100)
@@ -597,7 +600,7 @@ class RCRResults:
         return np.array([ci_lb, ci_ub])
 
     def effect_ci_lower(self, cilevel=None):
-        """Calcuates lower confidence interval for causal effect."""
+        """Calculates lower confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         crit = scipy.stats.norm.ppf(cilevel / 100)
@@ -606,7 +609,7 @@ class RCRResults:
         return np.array([ci_lb, ci_ub])
 
     def effect_ci_imbensmanski(self, cilevel=None):
-        """Calcuates Imbens-Manski confidence interval for causal effect."""
+        """Calculates Imbens-Manski confidence interval for causal effect."""
         if cilevel is None:
             cilevel = self.model.cilevel
         cv_min = scipy.stats.norm.ppf(1 - ((100 - cilevel) / 100.0))
@@ -790,6 +793,9 @@ class RCRResults:
             xgrid = xlim
         rcvals, effectvals = self.model.rcvals(effectvals=xgrid, add_effectinf=True)
         if ax is None:
+            # pylint: disable-next=import-outside-toplevel
+            import matplotlib.pyplot as plt
+
             ax = plt.gca()
             ax.clear()
         ax.plot(effectvals, rcvals, label=flabel, color=fcolor)
@@ -856,7 +862,10 @@ class RCRResults:
         statsmodels.iolib.summary.Summary object.
 
         """
-        # pylint: disable=too-many-locals
+        # pylint: disable=too-many-locals,import-outside-toplevel
+        import statsmodels.iolib as si
+        import statsmodels.iolib.summary as su
+
         if citype is None:
             citype = self.model.citype
         if cilevel is None:
@@ -874,10 +883,12 @@ class RCRResults:
         outmat["ciH"] = params_ci[1, :]
         effect_ci = self.effect_ci(cilevel=cilevel, citype=citype)
         ncontrols = self.model.exog.shape[1] - 1
+        # One timestamp, so the date and time can't straddle midnight
+        now = datetime.now()
         table1data = [
             [self.model.depvar, self.model.treatvar],
-            [datetime.now().strftime("%a, %d %b %Y"), self.model.rc_range[0]],
-            [datetime.now().strftime("%H:%M:%S"), self.model.rc_range[1]],
+            [now.strftime("%a, %d %b %Y"), self.model.rc_range[0]],
+            [now.strftime("%H:%M:%S"), self.model.rc_range[1]],
             [self.model.nobs, ncontrols],
             [self.model.cov_type, self.model.vceadj],
         ]
@@ -1198,7 +1209,7 @@ def estimate_effect_segments(moment_vector):
     localmax = (rcvec[1 : imax - 1] > rcvec[0 : imax - 2]) & (
         rcvec[1 : imax - 1] > rcvec[2:imax]
     )
-    # The end points are not local max`ima
+    # The end points are not local maxima
     localmax = np.append(np.insert(localmax, [0], [False]), False)
     # Figure out where effect_inf lies in effectVEC.  We need to do this
     # calculation again because we sorted effectVEC
@@ -1246,7 +1257,7 @@ def estimate_effect_segments(moment_vector):
 
 
 def bracket_effect_inf(moment_vector):
-    """Finds effect valus close to effect_inf."""
+    """Finds effect values close to effect_inf."""
     # Get the value of effect_inf.  If we are in this function it should be
     # finite.
     effect_inf = effectinf(moment_vector)
@@ -1927,7 +1938,7 @@ def scalar_rcfast(effect, simplified_moments):
 
 
 def negative_rcfast(effect, simplified_moments):
-    """Calcualtes -rc(effect)."""
+    """Calculates -rc(effect)."""
     return -scalar_rcfast(effect, simplified_moments)
 
 
@@ -1966,7 +1977,7 @@ def rc0_fun(moment_vector):
 
 
 def rc_minus_rc(effect, simplified_moments_and_rc):
-    """Calculates lamba(effect)."""
+    """Calculates lambda(effect)."""
     rc1 = rcfast(effect, simplified_moments_and_rc[1:])
     rc0 = simplified_moments_and_rc[0]
     return rc1 - rc0
@@ -2164,21 +2175,12 @@ def get_column_names(arr, default_names=None):
     return cols
 
 
-def bkouter(arrow, msk):
-    """Returns a vector's outer product with itself, as a vector."""
-    return np.outer(arrow, arrow).flatten()[msk]
-
-
 def check_rc(rc_range):
     """Checks that rc_range is valid."""
     assert isinstance(rc_range, np.ndarray)
     if rc_range.ndim != 1:
         msg1 = "rc_range should be 1-d array"
         msg2 = f" and is a {rc_range.ndim}-d array."
-        raise TypeError(msg1 + msg2)
-    if rc_range.shape[0] != 2:
-        msg1 = "rc_range should have 2 elements"
-        msg2 = f" and has {rc_range.shape[0]} element(s)."
         raise TypeError(msg1 + msg2)
     if rc_range.shape[0] != 2:
         msg1 = "rc_range should have 2 elements"
@@ -2312,7 +2314,7 @@ def check_weights(weights, nrows):
 
 
 def robust_cov(dat, groupvar=None, weights=None):
-    """Estimates cluster-robust covariance metrix"""
+    """Estimates cluster-robust covariance matrix"""
     resid = pd.DataFrame(dat - np.average(dat, weights=weights, axis=0))
     if weights is None:
         nobs = len(dat)
@@ -2533,23 +2535,24 @@ def read_data(infile):
 
 
 def check_input_values(n_moments, n_rc, external_big_number):
-    """Makes sure read_data has read in valid data."""
-    # Check to make sure n_moments is a valid value
-    #   1. It should be the same as the length of moment_vector.  if not,
-    #      just reset it.
-    #   2. It must be at least 9 (i.e., there must be at least one explanatory
-    #      variable)
-    assert n_moments >= 9
-    #   3. The number of implied explanatory variables must be an integer
+    """Makes sure read_data has read in valid data.
+
+    These values come from the input file written by Stata, so invalid
+    values are reported with die() rather than assert, which python -O
+    would skip.
+    """
+    # n_moments must be at least 9 (at least one explanatory variable), and
+    # imply a whole number of explanatory variables. read_data has already
+    # reset it to the length of moment_vector if the two differ.
     k = int((np.sqrt(9 + 8 * n_moments) - 1) / 2)
-    assert (2 * (n_moments + 1)) == int(k**2 + k)
-    # Check to make sure n_rc is a valid (i.e., positive) value
-    #   1. It should be positive.
-    assert n_rc > 0
-    #   2. For now, it should be one.
-    assert n_rc == 1
-    # Check to make sure external_big_number is a valid value
-    assert external_big_number > 0.0
+    if n_moments < 9 or (2 * (n_moments + 1)) != int(k**2 + k):
+        die(f"Invalid number of moments ({n_moments}) in input file.")
+    # n_rc must be positive, and for now it must be one.
+    if n_rc != 1:
+        die(f"Invalid number of rc ranges ({n_rc}) in input file; must be 1.")
+    # external_big_number must be positive
+    if not external_big_number > 0.0:
+        die(f"Invalid external_big_number ({external_big_number}) in input file.")
     # If external_big_number is bigger than sys.float_info.max, then issue a
     # warning but don't stop program. I'm not satisfied with this.
     if external_big_number > sys.float_info.max:

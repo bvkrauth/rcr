@@ -70,7 +70,7 @@ print("sm.OLS(ols_endog, ols_exog).fit().summary(): \n \n", ols_summary, "\n\n")
 # RCR example - basics
 
 #   Similarly, you follow the same steps to estimate RCR bounds.
-#   Note that the rcrbounds model has *two* endogenous varibles,
+#   Note that the rcrbounds model has *two* endogenous variables,
 #   the outcome and the causal variable of interest
 #
 # STEP 1: construct the matrices.  endog is an n x 2 array of
@@ -106,7 +106,7 @@ if SHOW_ALL:
     # rc_range:
     #
     # By default, bounds will be estimated for a relative correlation
-    # parameter rc betwen 0 and 1.  You can specify the rc range
+    # parameter rc between 0 and 1.  You can specify the rc range
     # with the rc_range optional argument:
     #
     rc_example = RCR(endog, exog, rc_range=(-1.0, 1.0)).fit().summary()
@@ -278,7 +278,7 @@ if SHOW_ALL:
     # summary() method
     #
     # The summary() method produces a statsmodels Summary object, which
-    # includes as_csv, as_html, and as_latex methods in adddition
+    # includes as_csv, as_html, and as_latex methods in addition
     # to the default as_text display.
     #
     print(

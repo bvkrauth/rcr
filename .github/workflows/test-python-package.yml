@@ -43,8 +43,8 @@ jobs:
     - name: Install package and oldest dependencies
       run: >
         python -m pip install "./python[test]"
-        "numpy==1.23.*" "pandas==1.5.*" "scipy==1.9.*"
-        "statsmodels==0.13.5" "matplotlib==3.6.*"
+        "numpy==1.26.*" "pandas==2.0.*" "scipy==1.11.*"
+        "statsmodels==0.14.0" "matplotlib==3.7.*"
     - name: Test with pytest
       working-directory: python
       run: python -m pytest

@@ -1,8 +1,7 @@
 # Workflow notes
 
-These notes are here to remind me how to perform basic maintenance
-and testing procedures.  They are specific to my computer and
-Python/Stata/R/git setup.
+These notes are here to remind me how to perform basic maintenance and testing
+procedures.  They are specific to my computer and Python/Stata/R/git setup.
 
 Workflow:
 
@@ -20,155 +19,124 @@ Workflow:
   - Install the released distribution.
   - Run the full set of install tests on the released distribution.
 
-## Testing the Python version
+## Python version
 
-### Local tests
+### Local testing and linting for Python
 
-"Local" tests are conducted on my computer on the version of
-rcrbounds.py in this folder (or more generally, on the version in
-the current working directory).
+"Local" tests are conducted on my computer on the version of `rcrbounds.py` in
+this folder (or more generally, on the version in the current working
+directory).
+
+#### Test setup for Python
+
+1. Open a command prompt and go to the `Python` folder.
+2. Get current installed Python version with:  
+   `python --version`
+3. Set up a virtual environment with:  
+   `python -m venv .venv`
+4. Activate the virtual environment with:
+   `.venv\Scripts\activate`
+5. Install required scripts with:  
+   `python -m pip install numpy pandas scipy statsmodels matplotlib`
+6. Install required scripts for testing with:  
+   `python -m pip install patsy pytest flake8`
+
+Other virtual environment commands:
+
+- Check the python version with  
+  `Get-Command python`
+- Deactivate the current venv with  
+  `deactivate`
+- Remove the venv by deleting the `.venv` folder *after* deactivating.
+
+#### Smoke tests for Python
 
 To perform an interactive test of basic functionality:
 
-1. Use the "Anaconda Prompt" or "Anaconda Powershell Prompt" to open
-   a command window that has the correct environment variables to
-   run the Anaconda distribution of Python.
-2. Execute the shell command:  
-   `cd "C:\Users\brian\Desktop\GitHub repos\rcr\python"`  
-   (or similar) to move to the folder containing the
-   rcrbounds.py version you want to test.
-   - The folder should also include the rcr_example.py script.
-   - You will also need access to the online data
-   (at <http://www.sfu.ca/~bkrauth/code/rcr_example.dta>.
-3. Execute the shell command:  
-   `ipython`  
-   to open an interactive Python session.
-4. Execute the ipython command:  
-   `%run rcr_example`  
-   to run the basic example. You will see two tables of
-   results (one OLS and one RCR) for the same regression
-   model.
-5. Assuming everything has worked out so far, execute
-   the ipython command:  
-   `%run rcr_example all`  
-   to run and display some additional examples including graphs.
-6. Execute the ipython command  
-   `exit`  
-   to exit ipython.
+1. Execute:  
+   `python -i rcr_example.py`  
+   to run the basic example.
+2. Execute:  
+   `python -i rcr_example.py all`  
+   to run and display some additional examples.
 
-Once basic functionality has been established, you can
-perform a full set of unit tests by following these steps:
+#### Unit tests for Python
 
-1. Use the "Anaconda Prompt" or "Anaconda Powershell Prompt" to open
-   a command window that has the correct environment variables to
-   run the Anaconda distribution of Python.
-2. Execute the shell command:  
-   `cd "C:\Users\brian\Desktop\GitHub repos\rcr\python"`  
-   (or similar) to change to this folder.
-   - The folder should also include the testing subfolder with
-     all of the tests.
-   - You will also need access to the online data
-    (at <http://www.sfu.ca/~bkrauth/code/rcr_example.dta>).
-3. Execute the shell command:  
+Once basic functionality has been established, a full set of unit tests can be
+performed by following these steps:
+
+1. Execute:  
    `python -m pytest`  
    to run the full set of unit tests.
 
-### Install tests
+#### Linting for Python
 
-"Install" tests are conducted on my computer on an installed
-distribution of the RCRBOUNDS pacakge.
+To lint locally:
 
-1. Use the "Anaconda Prompt" or "Anaconda Powershell Prompt" to open
-   a command window that has the correct environment variables to
-   run the Anaconda distribution of Python.
-2. (optional) Create and activate a virtual environment using
-   venv.
-3. Execute the shell command:  
-   `cd "C:\Users\brian\Desktop\GitHub repos\rcr\python"`  
-   (or similar) to change to this folder.
-   - The folder should also include the testing subfolder with
-     all of the tests.
-   - You will also need access to the online data
-    (at <http://www.sfu.ca/~bkrauth/code/rcr_example.dta>).
-4. Install the version of RCRBOUNDS you wish to test:
+1. Execute:  
+   `flake8 --exclude .venv`  
+   to lint all Python files in the current folder and its subfolders using
+   flake8.  
+   - flake8 is a basic linter for Python.
+   - To lint a particular file, execute `flake8 rcrbounds.py`
+2. Execute:  
+   `pylint rcrbounds.py rcr_example.py`  
+   to lint the Python files in this folder using pylint.
+   - pylint is a more extensive linter than flake8.
+   - pylint needs to be called from the same folder that contains the file(s) to
+     be linted, and the filenames have to be provided explicitly.
+
+### Remote testing for Python
+
+Remote tests are automatically run by GitHub whenever a pull request is
+generated. The tests are run on virtual machines, and include:
+
+1. Running the unit tests on virtual Windows, MacOSX, and Linux machines running
+   at least two versions of Python.
+   - The virtual environments start out "clean" and install all required
+     dependencies, so they are cleaner tests than the local ones.
+2. Running the flake8 and pylint linters. The configuration for these linters is
+   slightly more strict than for the local versions of the linters, so they will
+   sometimes flag things that are not flagged locally.
+
+### Install testing for Python
+
+"Install" tests are conducted on my computer on an installed distribution of the
+RCRBOUNDS pacakge, making sure dependencies are handled correctly.
+
+1. Open a command prompt and go to the `Python` folder.
+2. Create and activate a virtual environment:
+   - Create the virtual environment with:  
+     `python -m venv .venv`
+   - Activate the virtual environment with:
+     `.venv\Scripts\activate`
+   - Install pytest with:
+     `python -m pip install pytest`
+3. Install the version of RCRBOUNDS you wish to test:
    - To install the public distribution posted at PyPi:  
-     `pip install rcrbounds`
+     `python -m pip install rcrbounds`
    - To install the test distribution posted at PyPi:  
-     `pip install -i https://test.pypi.org/simple/ rcrbounds`
+     `python -m pip install -i https://test.pypi.org/simple/ rcrbounds`
    - To install the local version of the test distribution in the dist folder:  
-     `pip install --no-index --find-links="C:\Users\brian\Desktop\GitHub repos\rcr\python\dist" rcrbounds`  
-   - To install the local rcrbounds.py file (including all dependencies)
-     and allow the installation to be editable:  
-     `pip install --editable .`  
-     Note that "editable" means changes to rcrbounds.py
-     will be immediately reflected in the installed version.
-5. Execute the shell command:  
+     `python -m pip install --no-index --find-links="C:\Users\brian\Desktop\GitHub repos\rcr\python\dist" rcrbounds`  
+   - To install the local rcrbounds.py file (including all dependencies) and
+     allow the installation to be editable:  
+     `python -m pip install --editable .`  
+     Note that "editable" means changes to rcrbounds.py will be immediately
+     reflected in the installed version.
+4. Execute:  
    `pytest`  
    to run the full set of unit tests.
-6. To uninstall the version of RCRBOUNDS you have installed,
-   execute the shell command:  
+   - Note that `pytest` uses the version of `rcrbounds.py` that was installed in
+     step 3, while `python -m pytest` would use the version in the current
+     folder.
+5. To uninstall the version of RCRBOUNDS you have installed, execute the shell
+   command:  
    `python -m pip uninstall rcrbounds`  
-   Note that this will not uninstall the dependencies, so
-   using a virtual environment would probably be better.
+   Note that this will not uninstall the dependencies, so a full install test
+   requires creating a new virtual environment
 
-### Remote tests
-
-Remote tests are automatically run by GitHub whenever
-a pull request is generated. The tests are run on virtual machines, and include:
-
-1. Running the unit tests on virtual Windows, MacOSX,
-   and Linux machines running at least two versions
-   of Python.
-   - The virtual environments start out "clean" and
-     install all required dependencies, so they are
-     cleaner tests than the local ones.
-2. Running the flake8 and pylint linters. The
-   configuration for these linters is slightly more strict
-   than for the local versions of the linters, so they
-   will sometimes flag things that are not flagged
-   locall.
-
-## Linting
-
-### Python linting
-
-flake8 is a basic linter for Python.  To use locally:
-
-1. Use the "Anaconda Prompt" or "Anaconda Powershell Prompt" to open
-   a command window that has the correct environment variables to
-   run the Anaconda distribution of Python.
-2. Execute the shell command:  
-   `cd "C:\Users\brian\Desktop\GitHub repos\rcr\python"`  
-   (or similar) to change to the folder containing the code
-   to lint.
-3. Execute the shell command:  
-   `flake8`  
-   to lint all Python files in the current folder and its
-   subfolders.  To lint a particular file, execute:  
-   `flake8 rcrbounds.py`  
-   for example.
-
-pylint is a more extensive linter. To use locally:
-
-1. Use the "Anaconda Prompt" or "Anaconda Powershell Prompt" to open
-   a command window that has the correct environment variables to
-   run the Anaconda distribution of Python.
-2. Execute the shell command:  
-   `cd "C:\Users\brian\Desktop\GitHub repos\rcr\python"`  
-   (or similar) to change to the folder containing the code
-   to lint.
-3. Execute the shell command:  
-   `pylint rcrbounds.py rcr_example.py`  
-   to lint the Python files in this folder.  For complex reasons,
-   pylint needs to be called from the same folder that contains
-   the file(s) to be linted, and the filenames have to be provided
-   explicitly.
-
-Finally, both flake8 and pylint are run remotely.
-
-## Creating distributions
-
-### Python
+### Creating a Python distribution
 
 To create a distribution for the Python module:
 
@@ -178,8 +146,8 @@ To create a distribution for the Python module:
    `python -m pip install --upgrade twine`
 3. Build the distribution:  
    `python -m build`  
-   This will create a distribution (in both `.whl` and
-   `.tar.gz` formats) in the dist folder
+   This will create a distribution (in both `.whl` and `.tar.gz` formats) in the
+   dist folder
 4. Delete any old distributions in the dist folder.
 5. Log into testpypi and go to <https://test.pypi.org/manage/account/#api-tokens>
    to get an API token.
@@ -190,8 +158,8 @@ To create a distribution for the Python module:
    `pip uninstall rcrbounds`
 8. Wait a minute or two and install the test rcrbounds:  
    `pip install -i https://test.pypi.org/simple/ --no-deps rcrbounds`  
-   The `--no-deps` prevents pip from installing any dependencies
-   from testpypi since they might be nonstandard.
+   The `--no-deps` prevents pip from installing any dependencies from testpypi
+   since they might be nonstandard.
 9. Use pytest to "install test" the package as described above.
 10. Log into pypi and get an API token.
 11. Upload the packages to pypi:  
@@ -200,9 +168,48 @@ To create a distribution for the Python module:
 12. Wait a minute or two and install the production rcrbounds:
 13. Use pytest to "install test" the package as described above.
 
-Additional details are at <https://packaging.python.org/en/latest/tutorials/packaging-projects/>
+Additional details are at
+<https://packaging.python.org/en/latest/tutorials/packaging-projects/>
 
-### Stata
+## Stata version
+
+### Local testing for Stata
+
+"Local" tests are conducted on my computer on the version of `rcrbounds.py` in
+this folder (or more generally, on the version in the current working
+directory).
+
+#### Testing setup for Stata
+
+Open Explorer and go to the `stata/testing` folder.
+
+- By default, the tests will
+  - use the rcr version in the `stata` folder
+  - use the Python version of rcr (with the exception of `test_exe.do`, which
+    tests the ability to force the Fortran version)
+  - issue an error message if the Python version is unavailable.
+- To use another rcr version:
+  - Install it in Stata
+  - Add the "installed" option to your test commmands.  For example, you would
+    open Stata and run:  
+    `do test.do installed`
+- To allow the tests to use the Fortran version:
+  - Add the "fortranok" option. For example, you would open Stata and run:  
+    `do test.do fortranok`
+  - Note that this does not force Fortran to be used, it only allows it to be
+    used.
+
+#### Smoke test for Stata
+
+1. Open and run `test_basic.do` in Stata.
+
+#### Unit tests for Stata
+
+1. Open and run `test.do` in Stata.
+   - The files `test_rcrplot.do` and `test_bug014.do` generate plots, and use a
+     simple checksum test to compare them to saved postscript files.  
+
+### Creating a Stata distribution
 
 To update the Stata program:
 
@@ -212,13 +219,86 @@ To update the Stata program:
 4. Run the Stata command:  
    `ado uninstall rcr`  
    to clear out any current installation of the package.
-5. Run the Stata commands:
+5. Run the Stata commands:  
    `net install rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")`  
    and (optionally)  
-   `net get rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")`  
-6. Run the Stata command `ado describe rcr` to check the version number and date.
+   `net get rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")`
+6. Run the Stata command  
+   `ado describe rcr`  
+   to check the version number and date.
 7. Run the Stata command:  
    `do rcr_example.do`  
    to run a test case.
-8. Transfer the full package of Stata files to the
-   SFU web server, etc.
+8. Transfer the full package of Stata files to the SFU web server, etc.
+
+## R version
+
+The R version has been created using the `devtools` package, following the
+workflow described in <https://r-pkgs.org/>. A briefer description of this
+workflow is available at
+<https://docs.posit.co/ide/user/ide/guide/pkg-devel/writing-packages.html>
+
+### Local testing for R
+
+#### Testing setup for R
+
+Most files in the folder have been generated and are not meant to be directly
+edited. Before running any tests or making any modifications, follow these setup
+steps:
+
+1. Install the required packages:  
+   `install.packages(c("devtools", "roxygen2", "testthat", "knitr"))`
+2. Remove the rcrbounds package if it is already installed:  
+   `remove.packages("rcrbounds")`
+3. Create an RStudio project file called `rcrbounds.Rproj` in the `r/rcrbounds`
+   folder, if it does not already exist.
+4. Open `rcrbounds.Rproj` in RStudio
+
+#### Unit testing for R
+
+To run the current tests:
+
+1. Perform the setup steps listed above.
+2. Run the full set of tests, select the `Test` button from the Build tab or
+   execute the R command:  
+   `devtools::test()`
+   - The first time the tests run, you may see a warning message that includes
+     the phrase "Adding new file snapshot". This is OK.
+3. To run a single test, use the `test_file()` function with the `desc=`
+   optional argument.  For example, to run a simple smoke test:  
+   `test_file("tests/testthat/test-rcr.R",desc="rcr works with default options")`
+
+#### Checking for R
+
+Checking (also called `R CMD CHECK`) makes sure that the R package obeys all
+CRAN rules and can be installed without problems.
+
+1. To check the package, select the `Check` button from the Build tab or execute
+   the R command:  
+   `devtools::check()`
+
+### Workflow
+
+The files `R/rcr.R` and `tests/testthat/test-rcr.R` can be modified. Other files
+are automatically generated and should be left as they are.
+
+1. After editing `rcr.R` you need to load it into memory by clicking on More >
+   Load all in the Build tab or by executing:  
+   `devtools::load_all()`.
+2. Add tests for any new or modified features.
+3. Be sure to run the full set of tests:  
+   `devtools::test()`  
+   before making a commit.
+
+### Creating an R distribution
+
+To update the R program:
+
+1. Update the documentation by executing:  
+   `devtools::document()`
+2. Update the version number in `DESCRIPTION`.
+3. Update the year in `LICENSE` and `LICENSE.md`.
+4. Test the package by executing:  
+   `devtools::test()`
+5. Check the package by executing:  
+   `devtools::check()`

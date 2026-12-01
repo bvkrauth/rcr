@@ -23,6 +23,7 @@ out.txt
 /python/.vscode
 /python/rcrbounds.egg-info
 /python/.coverage
+/python/dist
 
 # Compiled and auto-generated R files
 .Rproj.user

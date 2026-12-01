@@ -1,3 +1,44 @@
 [build-system]
-requires = ["setuptools", "setuptools-scm"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "rcrbounds"
+dynamic = ["version"]
+description = "RCR bounds (Krauth 2016)"
+readme = "readme.md"
+license = {text = "MIT"}
+authors = [{name = "Brian Krauth", email = "bkrauth@sfu.ca"}]
+requires-python = ">=3.10"
+# Lower bounds are tested by the "oldest" job in
+# .github/workflows/test-python-package.yml; keep the two in sync.
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=1.5",
+    "scipy>=1.9",
+    "statsmodels>=0.13.5",
+    "matplotlib>=3.6",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "patsy"]
+
+[project.urls]
+Homepage = "https://github.com/bvkrauth/rcr"
+
+[tool.setuptools]
+py-modules = ["rcrbounds"]
+
+[tool.setuptools.dynamic]
+version = {attr = "rcrbounds.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["testing"]
+filterwarnings = [
+    "ignore::UserWarning",
+    # Deprecations triggered by rcrbounds itself (e.g. pandas or numpy
+    # deprecations) fail the tests, so CI catches them before the
+    # deprecated feature is removed.
+    "error::DeprecationWarning:rcrbounds",
+    "error::FutureWarning:rcrbounds",
+]

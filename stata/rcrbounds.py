@@ -701,7 +701,7 @@ class RCRResults:
         return pvalue
 
     # pylint: disable=too-many-positional-arguments
-    def rcrplot(self,
+    def rcrplot(self,  # noqa: C901
                 ax=None,
                 xlim=(-50, 50),
                 ylim=None,
@@ -1324,7 +1324,7 @@ def bracket_effect_inf(moment_vector):
     return bracket
 
 
-def estimate_effect(moment_vector,
+def estimate_effect(moment_vector,  # noqa: C901
                     rc_range,
                     effect_segments):
     """Estimates effect and its gradient."""

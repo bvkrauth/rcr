@@ -141,7 +141,7 @@ RCRBOUNDS pacakge, making sure dependencies are handled correctly.
 To create a distribution for the Python module:
 
 1. Edit the version number (`__version__`) near the top of `rcrbounds.py`.
-   `setup.cfg` reads it from there, and the Stata log file reports it.
+   `pyproject.toml` reads it from there, and the Stata log file reports it.
 2. Update build and twine:  
    `python -m pip install --upgrade build`  
    `python -m pip install --upgrade twine`
@@ -214,7 +214,7 @@ Open Explorer and go to the `stata/testing` folder.
 
 To update the Stata program:
 
-1. Update the version number and date in setup.cfg.
+1. Update the version number and date in `stata/rcr.pkg`.
 2. Push the changes to the master branch.
 3. Open Stata.
 4. Run the Stata command:  

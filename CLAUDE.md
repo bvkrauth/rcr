@@ -54,11 +54,15 @@ relevant one before working in that folder.
 
 ```
 cd python
-pip install --editable .          # editable install of rcrbounds
-python -m pytest                  # run the full test suite (also runs from repo root)
-flake8                            # lint (repo's .flake8 rules used in CI: --max-complexity=10 --max-line-length=127)
-pylint rcrbounds.py rcr_example.py # must be run from python/ with explicit filenames
+pip install --editable ".[test]" # editable install of rcrbounds, plus pytest and patsy
+python -m pytest                  # run the full test suite (settings in pyproject.toml)
+flake8 ..                         # lint (settings in the repo's .flake8; blocking in CI)
+pylint $(git ls-files '*.py')     # must be run from python/ so python/.pylintrc is used
 ```
+
+Packaging metadata is all in `python/pyproject.toml` (PEP 621); the version is read from
+`__version__` in `rcrbounds.py`. Deprecation warnings triggered by `rcrbounds` itself are
+turned into test failures (see `[tool.pytest.ini_options]`).
 
 Run a single test file with `pytest testing/test_rc.py`, or a single test with
 `pytest testing/test_rc.py::test_name`. Tests live in `python/testing/`; test file names are
@@ -66,8 +70,14 @@ abbreviations of the function/feature under test (e.g. `test_em.py` → `estimat
 `test_rc.py` → `read_data`/`rc_*`). Tests that use the example data read the local copy
 `python/testing/rcr_example.dta`, and fall back to downloading it from `sfu.ca` only if that file is missing.
 
-CI (`.github/workflows/test-python-package.yml`, `pylint.yml`) runs pytest + flake8 on
-Windows/macOS/Linux across Python 3.10 and 3.15, and pylint on Ubuntu/Python 3.13.
+CI runs on pushes, pull requests and manual dispatch:
+- `.github/workflows/test-python-package.yml` runs pytest on Windows/macOS/Linux across
+  Python 3.10, 3.12 and 3.15, plus one job on Python 3.10 with the oldest supported
+  dependency versions (the lower bounds in `pyproject.toml`; keep the two in sync).
+- `.github/workflows/lint.yml` checks that `stata/rcrbounds.py` is identical to
+  `python/rcrbounds.py`, then runs flake8 and pylint (pinned versions) on Ubuntu/Python 3.13.
+
+`testing/test_script.py` runs `rcrbounds.py` as a script, the way Stata calls it, for both copies.
 
 ### R (`r/rcrbounds/`)
 

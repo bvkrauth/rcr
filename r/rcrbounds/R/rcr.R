@@ -359,6 +359,7 @@ confint.rcr <- function(object,
                         level = 0.95,
                         citype = "conservative",
                         ...) {
+  check_ci_args(level, citype)
   cf <- object$coefficients
   ses <- sqrt(diag(object$cov.unscaled))
   pnames <- names(ses)
@@ -481,9 +482,26 @@ print.summary.rcr <- function(x, ...) {
   invisible(x)
 }
 
+check_ci_args <- function(level, citype) {
+  if (!is.numeric(level) || length(level) != 1 || !is.finite(level) ||
+    level <= 0 || level >= 1) {
+    stop("level must be a single number between 0 and 1, e.g. 0.95")
+  }
+  citypes <- c("conservative", "upper", "lower", "Imbens-Manski")
+  if (!is.character(citype) || length(citype) != 1 ||
+    !(citype %in% citypes)) {
+    stop(paste(
+      "invalid citype", citype[1], "- must be one of",
+      paste0("\"", citypes, "\"", collapse = ", ")
+    ))
+  }
+  invisible(NULL)
+}
+
 effect_ci <- function(object,
                       citype = "conservative",
                       level = 0.95) {
+  check_ci_args(level, citype)
   cf <- object$coefficients[4:5]
   vcf <- object$cov.unscaled[4:5, 4:5]
   ses <- sqrt(diag(vcf))

@@ -673,6 +673,21 @@ test_that("effect_ci function works", {
 
 
 
+test_that("confint and summary reject invalid level", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, data = testdata)
+  for (bad in list(95, 0, 1, -0.1, NA_real_, c(0.9, 0.95), "0.95")) {
+    expect_error(confint(rcr1, level = bad), regexp = "level must be")
+    expect_error(summary(rcr1, level = bad), regexp = "level must be")
+  }
+  expect_error(summary(rcr1, citype = "nonexistent"),
+               regexp = "invalid citype nonexistent")
+})
+
 test_that("effect_test method works", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

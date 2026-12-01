@@ -378,6 +378,7 @@ print.rcr <- function(x, ...) {
 #' @examplesIf reticulate::py_module_available("rcrbounds")
 #' result <- rcr(weight ~ Time | Diet, ChickWeight)
 #' nobs(result)
+#' @importFrom stats nobs
 #' @export
 nobs.rcr <- function(object, ...) {
   object$nobs

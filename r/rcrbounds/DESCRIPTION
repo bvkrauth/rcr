@@ -25,5 +25,7 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports: 
     Formula,
-    reticulate (>= 1.41)
+    reticulate (>= 1.41),
+    graphics,
+    stats
 Config/roxygen2/version: 8.1.1

@@ -32,6 +32,8 @@ This Python package is meant to be used in one of two ways:
 """
 # pylint: disable=too-many-lines
 # Standard library imports
+import logging
+import platform
 import sys
 import warnings
 from datetime import datetime
@@ -52,9 +54,15 @@ except ImportError:
 # Local application imports
 # (none)
 
+__version__ = "3.0.1"
+
 # Global variables
 
-LOGFILE = None
+# Messages for the Stata log file go through this logger. A library user sees
+# nothing from it unless they configure logging themselves; stata_exe()
+# attaches a file handler (see set_logfile) for the duration of one run.
+LOGGER = logging.getLogger("rcrbounds")
+LOGGER.addHandler(logging.NullHandler())
 
 # Numerical derivatives (estimate_parameter, estimate_effect) stop trying
 # smaller initial step sizes once the estimated relative error is below
@@ -1005,7 +1013,7 @@ def estimate_model(moment_vector, rc_range, control_names=None):
         return (expand_result(reduced_result, positions,
                               len(moment_vector)),
                 effectvec, rcvec)
-    write_to_logfile("Estimating model.\n")
+    write_to_logfile("Estimating model.")
     result_matrix = np.full((len(rc_range) + 3,
                              len(moment_vector) + 1),
                             float('nan'))
@@ -1777,7 +1785,7 @@ def check_moments(moment_vector):
         valid = False
         if (all(np.isfinite(simplified_moments[0:3])) and
            all(np.isnan(simplified_moments[4:7]))):
-            warn("Invalid data: nonsingular X'X matrix.")
+            warn("Invalid data: singular X'X matrix.")
         else:
             warn("Invalid data: unknown issue")
     if simplified_moments[0] < 0.0:
@@ -2342,49 +2350,127 @@ def get_command_arguments(args):
     return _infile, _outfile, _logfile, _detail_file
 
 
+class _StataLogFormatter(logging.Formatter):
+    """Formats log records the way Stata's rcr command expects.
+
+    rcr.ado scans the log file line by line. Any line containing "error"
+    (in any case) makes it stop and report failure, and lines containing
+    "warning" are shown to the user. So warnings are prefixed "WARNING: ",
+    errors are prefixed "FATAL ERROR: ", and other messages are written
+    as is. Messages must not otherwise contain the word "error".
+    """
+
+    PREFIXES = {logging.WARNING: "WARNING: ",
+                logging.ERROR: "FATAL ERROR: "}
+
+    def format(self, record):
+        return (self.PREFIXES.get(record.levelno, "") +
+                super().format(record).rstrip("\n"))
+
+
+class _LogFileHandler(logging.FileHandler):
+    """File handler for the Stata log file.
+
+    The file is opened in append mode for each message and closed again
+    right after, so it is never left open (and locked, on Windows) between
+    messages. If it cannot be opened or written, a Python warning is issued
+    and the run continues.
+    """
+
+    def __init__(self, filename):
+        super().__init__(filename, mode="a", encoding="utf-8", delay=True)
+        self.filename = filename
+        self.setFormatter(_StataLogFormatter())
+
+    def emit(self, record):
+        self.acquire()
+        try:
+            super().emit(record)
+        except OSError:
+            # Raised when the file cannot be opened
+            self.handleError(record)
+        finally:
+            if self.stream is not None:
+                self.stream.close()
+                self.stream = None
+            self.release()
+
+    def handleError(self, record):
+        # Called (by StreamHandler.emit) when the file cannot be written
+        warnings.warn(f"Cannot write to logfile {self.filename}.")
+
+    def truncate(self):
+        """Empties the log file."""
+        try:
+            with open(self.baseFilename, "w", encoding="utf-8"):
+                pass
+        except OSError:
+            warnings.warn(f"Cannot write to logfile {self.filename}.")
+
+
+_LOG_STATE = {"handler": None, "old_level": logging.NOTSET}
+
+
 def set_logfile(fname):
-    """Sets name of log file."""
-    global LOGFILE  # pylint: disable=global-statement
-    if isinstance(fname, str) or fname is None:
-        LOGFILE = fname
-    else:
-        pass
+    """Sets the log file (a string), or stops logging to file (None).
+
+    Any previous log file is closed. Arguments that are neither a string
+    nor None are ignored.
+    """
+    if not (isinstance(fname, str) or fname is None):
+        return
+    handler = _LOG_STATE["handler"]
+    if handler is not None:
+        LOGGER.removeHandler(handler)
+        handler.close()
+        LOGGER.setLevel(_LOG_STATE["old_level"])
+        _LOG_STATE["handler"] = None
+    if fname is not None:
+        handler = _LogFileHandler(fname)
+        _LOG_STATE["old_level"] = LOGGER.level
+        LOGGER.setLevel(logging.INFO)
+        LOGGER.addHandler(handler)
+        _LOG_STATE["handler"] = handler
 
 
 def get_logfile():
-    """Retrieves the name of the log file."""
-    return LOGFILE
+    """Retrieves the name of the log file (None if there is none)."""
+    handler = _LOG_STATE["handler"]
+    return None if handler is None else handler.filename
 
 
 def write_to_logfile(msg, mode="a"):
-    """Writes a note to the log file."""
-    logfile = get_logfile()
-    if logfile is None:
-        return None
-    try:
-        with open(logfile,
-                  mode,
-                  encoding="utf-8") as log_file:
-            log_file.write(msg)
-    except OSError:
-        fail_msg = f"Cannot write to logfile {logfile}."
-        warnings.warn(fail_msg)
-    return None
+    """Writes a note to the log file.
+
+    With mode="w" the log file is emptied first.
+    """
+    handler = _LOG_STATE["handler"]
+    if handler is None:
+        return
+    if mode == "w":
+        handler.truncate()
+    LOGGER.info(msg.rstrip("\n"))
+
+
+def version_info():
+    """Returns a one-line summary of the rcrbounds and dependency versions."""
+    return (f"rcrbounds {__version__} (Python {platform.python_version()}, "
+            f"numpy {np.__version__}, scipy {scipy.__version__}, "
+            f"pandas {pd.__version__})")
 
 
 def start_logfile(logfile):
-    """Starts the log file."""
+    """Starts a new log file, replacing any existing file of that name."""
     set_logfile(logfile)
-    write_to_logfile(f"Log file {logfile} for RCR version 1.0\n",
-                     mode="w")
-    start_time = datetime.now().strftime("%H:%M on %m/%d/%y")
-    write_to_logfile(f"Run at {start_time}.\n")
+    write_to_logfile(f"Log file {logfile} for {version_info()}", mode="w")
+    start_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    write_to_logfile(f"Run at {start_time}.")
 
 
 def read_data(infile):
     """Reads RCR data from infile."""
     # pylint: disable=too-many-statements
-    write_to_logfile(f"Reading data from input file {infile}.\n")
+    write_to_logfile(f"Reading data from input file {infile}.")
     # infile argument should be a single string
     if not isinstance(infile, str):
         msg = "Infile should be a single string"
@@ -2407,10 +2493,10 @@ def read_data(infile):
                                skiprows=[0, 1],
                                header=None).values[0, ].astype(np.float64)
     except FileNotFoundError:
-        msg = f"infile {infile} not found.\n"
+        msg = f"infile {infile} not found."
         die(msg)
     except ValueError:
-        msg = f"Incorrect format in infile {infile}.\n"
+        msg = f"Incorrect format in infile {infile}."
         die(msg)
     else:
         msg1 = f"Line 1: n_moments = {n_moments}, n_rc = {n_rc}"
@@ -2419,9 +2505,8 @@ def read_data(infile):
         mv_len = len(moment_vector)
         msg = f"Line 2: moment_vector = a vector of length {mv_len}.\n"
         write_to_logfile(msg)
-        write_to_logfile(f"Line 3: rc_range = {rc_range}.\n")
-        write_to_logfile("For calculations, rc_range,...\n")
-        write_to_logfile(f"Data successfully loaded from file {infile}\n")
+        write_to_logfile(f"Line 3: rc_range = {rc_range}.")
+        write_to_logfile(f"Data successfully loaded from file {infile}")
     # reset n_moments and n_rc if needed
     n_rc = int(n_rc)
     n_moments = int(n_moments)
@@ -2470,8 +2555,7 @@ def check_input_values(n_moments, n_rc, external_big_number):
 
 def write_results(result_matrix, outfile):
     """Writes the results_matrix array to outfile."""
-    write_to_logfile(f"Writing results to output file {outfile}.\n")
-    write_to_logfile("Actual results = ...\n")
+    write_to_logfile(f"Writing results to output file {outfile}.")
     try:
         with np.printoptions(threshold=np.inf, linewidth=np.inf):
             np.savetxt(outfile, result_matrix, delimiter=" ")
@@ -2479,7 +2563,7 @@ def write_results(result_matrix, outfile):
         msg = f"Cannot write to output file {outfile}."
         warn(msg)
     else:
-        write_to_logfile("RCR successfully concluded.\n")
+        write_to_logfile("RCR successfully concluded.")
 
 
 def add_detail_tails(effectvec, rcvec, moment_vector):
@@ -2527,16 +2611,20 @@ def write_details(effectvec, rcvec, detail_file):
             warn(f"Cannot write to detail file {detail_file}.")
 
 
+class RCRFatalError(RuntimeError):
+    """Error raised by die(), after the message has been logged."""
+
+
 def warn(msg):
     """Issues warning (to logfile and python warning system) but continues."""
-    write_to_logfile("WARNING: " + msg + "\n")
+    LOGGER.warning(msg)
     warnings.warn(msg)
 
 
 def die(msg):
     """Writes message to log file and raises exception."""
-    write_to_logfile("FATAL ERROR: " + msg)
-    raise RuntimeError(msg)
+    LOGGER.error(msg)
+    raise RCRFatalError(msg)
 
 
 def translate_result(mat, inf=np.inf, nan=np.nan):
@@ -2555,57 +2643,69 @@ def stata_exe(argv):
 
     Stata will call this file with the command:
 
-       python rcrbounds.py [infile outfile logfile]
+       python rcrbounds.py [infile outfile logfile detail_file]
 
        where
 
            infile      An optional argument giving the name
-                       of the input file.  Default is IN.TXT.
+                       of the input file.  Default is in.txt.
 
            outfile     An optional argument giving the name of
-                       the output file. Default is OUT.TXT.
+                       the output file. Default is pout.txt.
 
            logfile     An optional argument giving the name of
-                       the output file. Default is LOG.TXT.
+                       the log file. Default is plog.txt.
+
+           detail_file An optional argument giving the name of
+                       the file for rc(effect) details. Default
+                       is none.
 
        This function will read in the INFILE, perform
        the calculations, and then write the results to OUTFILE.
-       The program may also report information on its status to
-       LOGFILE.
+       The program also reports its status to LOGFILE: one message
+       per line, with warnings starting "WARNING: " and a failure
+       starting "FATAL ERROR: ". The log file is closed when the
+       function returns, even if it raises an exception.
     """
     (infile0, outfile0, logfile0,
         detail_file0) = get_command_arguments(argv)
 
-    # Start the log file
+    # Start the log file. It is closed at the end even if the run fails,
+    # since Stata may run this in a Python session that persists.
     start_logfile(logfile0)
+    try:
+        # Read in the data from INFILE
+        (external_big_number0, moment_vector0,
+            rc_range0) = read_data(infile0)[2:5]
+        # Stata passes missing (unbounded) values of lambda as +/- maxdouble().
+        # Treat anything beyond external_big_number as infinite.
+        rc_range0 = np.where(np.abs(rc_range0) >= external_big_number0,
+                             np.copysign(np.inf, rc_range0),
+                             rc_range0)
 
-    # Read in the data from INFILE
-    (external_big_number0, moment_vector0,
-        rc_range0) = read_data(infile0)[2:5]
-    # Stata passes missing (unbounded) values of lambda as +/- maxdouble().
-    # Treat anything beyond external_big_number as infinite.
-    rc_range0 = np.where(np.abs(rc_range0) >= external_big_number0,
-                         np.copysign(np.inf, rc_range0),
-                         rc_range0)
+        # Perform the calculations and put the results in result_matrix
+        (result_matrix0, effectvec0, rcvec0) = estimate_model(moment_vector0,
+                                                              rc_range0)
 
-    # Perform the calculations and put the results in result_matrix
-    (result_matrix0, effectvec0, rcvec0) = estimate_model(moment_vector0,
-                                                          rc_range0)
+        # Write out the data to OUTFILE
+        write_results(translate_result(result_matrix0,
+                                       inf=external_big_number0,
+                                       nan=0.0),
+                      outfile0)
 
-    # Write out the data to OUTFILE
-    write_results(translate_result(result_matrix0,
-                                   inf=external_big_number0,
-                                   nan=0.0),
-                  outfile0)
-
-    if detail_file0 != "":
-        (effectvec0, rcvec0) = add_detail_tails(effectvec0,
-                                                rcvec0,
-                                                moment_vector0)
-        write_details(effectvec0, rcvec0, detail_file0)
-
-    # Close the log file
-    set_logfile(None)
+        if detail_file0 != "":
+            (effectvec0, rcvec0) = add_detail_tails(effectvec0,
+                                                    rcvec0,
+                                                    moment_vector0)
+            write_details(effectvec0, rcvec0, detail_file0)
+    except RCRFatalError:
+        raise
+    except Exception as exc:
+        # Make sure Stata sees that the run failed
+        LOGGER.error("Unexpected %s: %s", type(exc).__name__, exc)
+        raise
+    finally:
+        set_logfile(None)
 
 
 #############################################################################

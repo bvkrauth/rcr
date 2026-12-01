@@ -33,7 +33,7 @@ def test_cm_wronglen():
 def test_cm_allzeros():
     """invalid if all zeros"""
     moment_vector = np.zeros(9)
-    with pytest.warns(UserWarning, match="Invalid data: nonsingular"):
+    with pytest.warns(UserWarning, match="Invalid data: singular"):
         result = check_moments(moment_vector)
     assert result == (False, False)
 
@@ -48,7 +48,7 @@ def test_cm_integer():
 def test_cm_varx0():
     """invalid if var(x) = 0"""
     moment_vector = np.array([0, 0, 0, 0, 0.5, 0.5, 1, 0.5, 1.0])
-    with pytest.warns(UserWarning, match="Invalid data: nonsingular"):
+    with pytest.warns(UserWarning, match="Invalid data: singular"):
         result = check_moments(moment_vector)
     assert result == (False, False)
 

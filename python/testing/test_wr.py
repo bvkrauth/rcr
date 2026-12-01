@@ -21,11 +21,11 @@ def test_wr_basic():
 
 
 # Exceptions to handle
-def test_wr_readonly(read_only_file):
+def test_wr_readonly(unwritable_file):
     """warn and continue if file is read-only"""
     moment_vector = np.zeros(5)
     with pytest.warns(UserWarning, match="Cannot write"):
-        write_results(moment_vector, read_only_file)
+        write_results(moment_vector, unwritable_file)
 
 
 def test_wr_badfolder():

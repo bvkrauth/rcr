@@ -389,7 +389,7 @@ confint.rcr <- function(object,
     stop(msg)
   }
   fac <- stats::qnorm(a)
-  pct <- paste(format(100 * a, 3), " %")
+  pct <- paste(format(100 * a, trim = TRUE, scientific = FALSE, digits = 3), "%")
   ci <- array(NA_real_,
     dim = c(length(parm), 2L),
     dimnames = list(parm, pct)

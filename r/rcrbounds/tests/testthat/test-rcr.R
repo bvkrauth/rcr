@@ -500,7 +500,7 @@ test_that("confint method works with default options", {
   )
   expect_equal(
     colnames(result),
-    c("2.5  %", "97.5  %")
+    c("2.5 %", "97.5 %")
   )
   expect_equal(
     as.vector(result),
@@ -530,7 +530,7 @@ test_that("confint method works with parm option", {
   )
   expect_equal(
     colnames(result),
-    c("2.5  %", "97.5  %")
+    c("2.5 %", "97.5 %")
   )
   expect_equal(
     as.vector(result[1, ]),
@@ -567,7 +567,7 @@ test_that("confint method works with level option", {
   )
   expect_equal(
     colnames(result),
-    c("5  %", "95  %")
+    c("5 %", "95 %")
   )
   expect_equal(
     as.vector(result),
@@ -796,7 +796,7 @@ test_that("summary method works with default options", {
   )
   expect_equal(
     colnames(result$effect_ci),
-    c("2.5  %", "97.5  %")
+    c("2.5 %", "97.5 %")
   )
   expect_equal(
     as.vector(result$effect_ci),
@@ -875,8 +875,8 @@ test_that("print.summary.rcr works with default options", {
     "effectH       5.20      0.656   7.924 2.30e-15",
     "---",
     "conservative confidence interval:",
-    "       2.5  % 97.5  %",
-    "effect   3.26    6.49"
+    "       2.5 % 97.5 %",
+    "effect  3.26   6.49"
     )
   result <- capture.output(print(rcr1, digits = 3))
   expect_equal(

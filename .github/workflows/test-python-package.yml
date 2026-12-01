@@ -7,6 +7,11 @@ on:
     branches: [devel, master]
   pull_request:
   workflow_dispatch:
+  # Monthly run, so that new releases of Python's scientific packages are
+  # tested even when nobody is working on the code. GitHub runs scheduled
+  # workflows on the default branch (master) only.
+  schedule:
+    - cron: "0 14 1 * *"
 
 jobs:
   test:
@@ -59,3 +64,26 @@ jobs:
     - name: Test with pytest
       working-directory: python
       run: python -m pytest
+
+  report:
+    # Open (or add to) an issue when a scheduled run fails, so the failure
+    # reaches the repository owner even if nobody is watching the Actions tab.
+    needs: [test, oldest]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+    - name: Report failure in an issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TITLE: "Scheduled CI failure: ${{ github.workflow }}"
+        BODY: "The scheduled run failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      run: |
+        number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+        if [ -n "$number" ]; then
+          gh issue comment "$number" --body "$BODY"
+        else
+          gh issue create --title "$TITLE" --body "$BODY"
+        fi

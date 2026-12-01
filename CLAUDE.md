@@ -56,6 +56,7 @@ relevant one before working in that folder.
 cd python
 pip install --editable ".[test]" # editable install of rcrbounds, plus pytest and patsy
 python -m pytest                  # run the full test suite (settings in pyproject.toml)
+python -m pytest --cov            # same, with coverage; fails below the gate in pyproject.toml
 flake8 ..                         # lint (settings in the repo's .flake8; blocking in CI)
 pylint $(git ls-files '*.py')     # must be run from python/ so python/.pylintrc is used
 ```
@@ -74,6 +75,8 @@ CI runs on pushes, pull requests and manual dispatch:
 - `.github/workflows/test-python-package.yml` runs pytest on Windows/macOS/Linux across
   Python 3.10, 3.12 and 3.15, plus one job on Python 3.10 with the oldest supported
   dependency versions (the lower bounds in `pyproject.toml`; keep the two in sync).
+  The Ubuntu/Python 3.12 job also measures coverage and fails if it drops below
+  `fail_under` in `[tool.coverage.report]`.
 - `.github/workflows/lint.yml` checks that `stata/rcrbounds.py` is identical to
   `python/rcrbounds.py`, then runs flake8 and pylint (pinned versions) on Ubuntu/Python 3.13.
 

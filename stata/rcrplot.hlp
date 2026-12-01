@@ -50,7 +50,7 @@ if the {cmd:details} option has been specified in {cmd:rcr}.
 {title:Examples:}
 
 {pstd}Setup{p_end}
-{phang2}{cmd:. use "http://www.sfu.ca/~bkrauth/code/rcr_example.dta", clear}{p_end}
+{phang2}{cmd:. use "https://www.sfu.ca/~bkrauth/code/rcr_example.dta", clear}{p_end}
 
 {pstd}Generate a plot by adding the {cmd: details} option to the {cmd: rcr} command (note: this changes data in memory){p_end}
 {phang2}{cmd:. rcr SAT Small_Class White_Asian Girl Free_Lunch White_Teacher Teacher_Experience Masters_Degree, details}{p_end}
@@ -63,7 +63,7 @@ if the {cmd:details} option has been specified in {cmd:rcr}.
 {psee}
 Krauth, Brian V. "Bounding a linear causal effect using relative correlation
 restrictions." Journal of Econometric Methods, 2016.  Working paper version available 
-at {browse "http://www.sfu.ca/~bkrauth/papers/rcr.pdf" : http://www.sfu.ca/~bkrauth/papers/rcr.pdf}
+at {browse "https://www.sfu.ca/~bkrauth/papers/rcr.pdf" : https://www.sfu.ca/~bkrauth/papers/rcr.pdf}
 
 {psee}
 Online:  {help rcr postestimation}

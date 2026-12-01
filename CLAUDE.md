@@ -72,8 +72,10 @@ every commit, except pylint, which is in the `manual` stage: it runs only with
 included, so the hooks also work from GUI clients such as GitHub Desktop.
 
 Packaging metadata is all in `python/pyproject.toml` (PEP 621); the version is read from
-`__version__` in `rcrbounds.py`. Deprecation warnings triggered by `rcrbounds` itself are
-turned into test failures (see `[tool.pytest.ini_options]`).
+`__version__` in `rcrbounds.py`. Warnings issued by `rcrbounds` itself (its own UserWarnings,
+and deprecation warnings it triggers) are turned into test failures (see
+`[tool.pytest.ini_options]`); a test that expects a warning must catch it with `pytest.warns`.
+`testing/test_doc.py` runs the docstring examples against the local example data.
 
 Run a single test file with `pytest testing/test_rc.py`, or a single test with
 `pytest testing/test_rc.py::test_name`. Tests live in `python/testing/`; test file names are

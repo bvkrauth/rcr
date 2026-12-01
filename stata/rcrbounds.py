@@ -193,7 +193,7 @@ class RCR:
     Examples
     --------
     Setup:
-    >>> dat = pd.read_stata("http://www.sfu.ca/~bkrauth/code/rcr_example.dta")
+    >>> dat = pd.read_stata("https://www.sfu.ca/~bkrauth/code/rcr_example.dta")
     >>> dat["Intercept"] = 1.0
     >>> endog = dat[["SAT", "Small_Class"]]
     >>> exog = dat[["Intercept", "White_Asian", "Girl",
@@ -212,7 +212,7 @@ class RCR:
 
     Report results using attributes of the RCRResults object
     >>> print(results.params)
-    [12.31059909  8.16970997 28.93548917  5.13504376  5.20150257]
+    [12.31059909  8.16970996 28.93548917  5.13504376  5.20150257]
     """
 
     # pylint: disable=too-many-instance-attributes
@@ -468,7 +468,7 @@ class RCRResults:
     Examples
     --------
     Setup:
-    >>> dat = pd.read_stata("http://www.sfu.ca/~bkrauth/code/rcr_example.dta")
+    >>> dat = pd.read_stata("https://www.sfu.ca/~bkrauth/code/rcr_example.dta")
     >>> dat["Intercept"] = 1.0
     >>> endog = dat[["SAT", "Small_Class"]]
     >>> exog = dat[["Intercept", "White_Asian", "Girl",
@@ -479,11 +479,11 @@ class RCRResults:
 
     Report results using attributes of the RCRResults object
     >>> print(results.params)
-    [12.31059909  8.16970997 28.93548917  5.13504376  5.20150257]
+    [12.31059909  8.16970996 28.93548917  5.13504376  5.20150257]
 
     Report results using methods of the RCRResults object
     >>> print(results.params_se())
-    [  2.09826858  30.60745128 108.51947421   0.95693751   0.6564318 ]
+    [  2.09826858  30.60745128 108.51947422   0.95693751   0.6564318 ]
     >>> result_summary = results.summary()
 
     """

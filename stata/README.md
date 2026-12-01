@@ -10,7 +10,7 @@ The current general release of the package can be obtained by executing the
 Stata command:
 
 ```stata
-net install rcr, from("http://www.sfu.ca/~bkrauth/code")
+net install rcr, from("https://www.sfu.ca/~bkrauth/code")
 ```
 
 Future general releases will also be posted to that address, so
@@ -43,7 +43,7 @@ also download and execute a sample file by executing the
 Stata commands:
 
 ```stata
-net get rcr, from("http://www.sfu.ca/~bkrauth/code")
+net get rcr, from("https://www.sfu.ca/~bkrauth/code")
 do rcr_example
 ```
 

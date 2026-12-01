@@ -23,7 +23,7 @@ global fname "rcr_example.dta"
 capture confirm file ${fname}
 * Otherwise use the web version
 if (_rc != 0) {
-    global fname "http://www.sfu.ca/~bkrauth/code/rcr_example.dta"
+    global fname "https://www.sfu.ca/~bkrauth/code/rcr_example.dta"
 }
 di "Using data file ${fname}"
 use "${fname}", clear

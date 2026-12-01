@@ -145,11 +145,6 @@ def test_et_rct():
     mv1 = np.array([0, 0, 0, 1, 0.5, 0.0, 1, 0.5, 1.0])
     lr1 = np.array([0.0, 1.0])
     et_true = 0.5
-    # This test currently fails with an UnboundLocalError
-    try:
-        ts1 = estimate_effect_segments(mv1)[0]
-    except UnboundLocalError:
-        pass
-    else:
-        test_et = estimate_effect(mv1, lr1, ts1)
-        assert test_et[:, 0] == pytest.approx(et_true, rel=1e-04)
+    ts1 = estimate_effect_segments(mv1)[0]
+    test_et = estimate_effect(mv1, lr1, ts1)
+    assert test_et[:, 0] == pytest.approx(et_true, rel=1e-04)

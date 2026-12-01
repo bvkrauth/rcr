@@ -336,6 +336,27 @@ def test_rf_scale_invariant(dat, rcr_formula, var, scale):
                                               rel=1e-6)
 
 
+def test_rf_rct():
+    """estimate when the treatment is exactly uncorrelated with the
+    control, as in a balanced randomized experiment"""
+    # This used to fail with an UnboundLocalError
+    rng = np.random.default_rng(0)
+    nobs = 2000
+    xvar = np.tile([1.0, -1.0], nobs // 2)
+    treat = np.tile([1.0, 1.0, -1.0, -1.0], nobs // 4)
+    yvar = rng.normal(size=nobs) + 0.7 * treat + xvar
+    exog = np.column_stack([np.ones(nobs), xvar])
+    endog = np.column_stack([yvar, treat])
+    with pytest.warns(UserWarning, match="var\\(zhat\\) = 0"):
+        result = RCR(endog, exog).fit()
+    ols = np.cov(yvar, treat)[0, 1] / np.var(treat, ddof=1)
+    assert result.params[0] == np.inf
+    assert result.params[3:5] == pytest.approx([ols, ols])
+    se = result.params_se()
+    assert np.isfinite(se[3]) and se[3] > 0
+    assert se[4] == se[3]
+
+
 @pytest.mark.parametrize("rc_range,flip", [((-np.inf, 0.0), 1.0),
                                            ((-np.inf, 1.0), 1.0),
                                            ((-np.inf, 0.0), -1.0)])

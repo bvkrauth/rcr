@@ -149,13 +149,23 @@ def test_rr_summary_weights(model, weights):
     assert len(test_result.extra_txt) > 0
 
 
-@pytest.mark.skip(reason="not yet working")
 def test_rr_summary_cluster(model, clusters):
-    """summary() method with weights"""
+    """summary() method with clusters"""
     test_result = model.fit(groupvar=clusters, cov_type="cluster").summary()
     assert isinstance(test_result.tables, list)
     assert len(test_result.tables) == 3
     assert len(test_result.extra_txt) > 0
+    assert "TCHID" in str(test_result)
+
+
+def test_rr_summary_cluster_nogroupvar(model):
+    """summary() method with cov_type="cluster" but no groupvar"""
+    # This used to raise an AttributeError
+    test_result = model.fit(cov_type="cluster").summary()
+    assert isinstance(test_result.tables, list)
+    assert len(test_result.tables) == 3
+    assert "(none)" in str(test_result)
+    assert str(model.nobs) in str(test_result)
 
 
 def test_rr_noid(model):

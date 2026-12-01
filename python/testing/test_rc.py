@@ -131,6 +131,24 @@ def test_rc_setlr(endog, exog):
     assert model.rc_range[1] == 5.0
 
 
+def test_rc_lr_not_shared(endog, exog):
+    """rc_range is not shared with the caller or other models"""
+    # Changing one model's rc_range used to change the default for
+    # every model created afterwards
+    model1 = RCR(endog, exog)
+    model1.rc_range[1] = 5.0
+    model2 = RCR(endog, exog)
+    assert model2.rc_range[1] == 1.0
+    lr1 = np.array([-1.0, 5.0])
+    model3 = RCR(endog, exog, rc_range=lr1)
+    lr1[1] = 7.0
+    assert model3.rc_range[1] == 5.0
+    # Lists, tuples and integers are accepted and stored as floats
+    model4 = RCR(endog, exog, rc_range=[0, 2])
+    assert model4.rc_range.dtype == np.float64
+    assert model4.rc_range[1] == 2.0
+
+
 def test_rc_setlrinf(endog, exog):
     """set custom (non-finite) rc range for RCR model object"""
     model = RCR(endog, exog, rc_range=np.asarray([-np.inf, np.inf]))

@@ -37,10 +37,7 @@ def test_ets_nearrct():
 def test_ets_rct():
     """estimate effect segments with perfect RCT"""
     mv1 = np.array([0, 0, 0, 1, 0.5, 0.0, 1, 0.5, 1.0])
-    # This test currently fails with an UnboundLocalError
-    try:
-        estimate_effect_segments(mv1)
-    except UnboundLocalError:
-        pass
-    else:
-        pass
+    # This used to fail with an UnboundLocalError. There is no effect_inf,
+    # so the segments are just the two limits.
+    ts1 = estimate_effect_segments(mv1)[0]
+    assert ts1 == pytest.approx(np.array([-1.e+100, 1.e+100]))

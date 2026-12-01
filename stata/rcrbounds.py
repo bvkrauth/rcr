@@ -324,9 +324,13 @@ class RCR:
         # standard errors are not when the raw moments are large relative
         # to the variances (see issue #11).
         xyz[:, 1:] = xyz[:, 1:] - np.average(xyz[:, 1:], axis=0, weights=self.weights)
-        k = xyz.shape[1]
-        msk = np.triu(np.full((k, k), True)).flatten()
-        xyzzyx = np.apply_along_axis(bkouter, 1, xyz, msk=msk)[:, 1:]
+        # Each row's cross products x_i * x_j for i <= j, in the order of
+        # np.triu_indices, dropping the first (intercept squared, always 1).
+        # The product is stored row by row (C order), as the earlier
+        # row-by-row version did, so np.average sums in the same order and
+        # gives bit-identical moments.
+        iu, ju = np.triu_indices(xyz.shape[1])
+        xyzzyx = np.ascontiguousarray(xyz[:, iu] * xyz[:, ju])[:, 1:]
         moment_vector = np.average(xyzzyx, axis=0, weights=self.weights)
         if estimate_cov:
             if self.weights is None and self.cov_type != "cluster":
@@ -2167,11 +2171,6 @@ def get_column_names(arr, default_names=None):
     elif hasattr(arr, "design_info"):
         cols = arr.design_info.column_names
     return cols
-
-
-def bkouter(arrow, msk):
-    """Returns a vector's outer product with itself, as a vector."""
-    return np.outer(arrow, arrow).flatten()[msk]
 
 
 def check_rc(rc_range):

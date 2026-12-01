@@ -1,7 +1,10 @@
 name: Test Python Package
 
 on:
+  # Branch pushes run only for devel and master; other branches are
+  # tested through their pull requests, so each PR commit runs once.
   push:
+    branches: [devel, master]
   pull_request:
   workflow_dispatch:
 

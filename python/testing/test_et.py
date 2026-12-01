@@ -9,7 +9,7 @@ import pytest
 import numpy as np
 
 from rcrbounds import estimate_effect_segments, estimate_effect, \
-    estimate_parameter, effectinf
+    estimate_parameter, effectinf, effect_scale
 
 
 # Basic functionality
@@ -115,7 +115,8 @@ def test_et_norclow(moment_vector):
     assert test_et[:, 0] == pytest.approx(et_true)
     # effect_H is effect_inf, so it has the same value and gradient
     assert np.array_equal(test_et[1, :],
-                          estimate_parameter(effectinf, moment_vector))
+                          estimate_parameter(effectinf, moment_vector,
+                                             fscale=effect_scale(moment_vector)))
 
 
 def test_et_norchigh(moment_vector):

@@ -55,6 +55,12 @@ except ImportError:
 
 LOGFILE = None
 
+# Numerical derivatives (estimate_parameter, estimate_effect) stop trying
+# smaller initial step sizes once the estimated relative error is below
+# DERIV_TOL, and warn if the best estimate has error above DERIV_WARN_TOL.
+DERIV_TOL = 1.0e-6
+DERIV_WARN_TOL = 0.01
+
 # Class definitions
 
 
@@ -962,7 +968,8 @@ def estimate_model(moment_vector, rc_range):
     # We have closed forms for the global parameters rc_inf, effect_inf,
     # and rc(0), so we just estimate them directly.
     result_matrix[0, ] = estimate_parameter(rcinf, moment_vector)
-    result_matrix[1, ] = estimate_parameter(effectinf, moment_vector)
+    result_matrix[1, ] = estimate_parameter(effectinf, moment_vector,
+                                            fscale=effect_scale(moment_vector))
     result_matrix[2, ] = estimate_parameter(rc0_fun, moment_vector)
     # Here we get to the main estimation problem.  We need to find the range
     # of effect values consistent with the rc(effect) function falling in
@@ -1265,12 +1272,18 @@ def estimate_effect(moment_vector,
                                 effect_inf,
                                 effect_segments,
                                 simplified_moments)
-    # Now we find the gradient
+    # Now we find the gradient.  Finite differences are taken in units of
+    # each moment's natural scale (and effect's natural scale), so that
+    # step sizes and error tolerances do not depend on the units in which
+    # the variables are measured (see moment_scales).
+    mv_scales = moment_scales(moment_vector)
+    eff_scale = effect_scale(moment_vector)
     # Take the gradient at both effect_L and effect_H
     for j in range(1, 3):
         if at_effect_inf[j-1]:
             effect_estimate[j-1, :] = estimate_parameter(effectinf,
-                                                         moment_vector)
+                                                         moment_vector,
+                                                         fscale=eff_scale)
             continue
         effect = effect_estimate[j-1, 0].item()
         # The gradient can only be calculated if effect is finite.
@@ -1296,7 +1309,10 @@ def estimate_effect(moment_vector,
         # functions whose characteristic x scale is of order unity, we
         # typically take h to be a few tenths."
         # So we try out starting values (h) until we get one that gives an
-        # acceptable estimated error.
+        # acceptable estimated error, keeping the best estimate so far.
+        best_errmax = np.inf
+        best_deffect = np.nan
+        best_dmoments = np.zeros(len(moment_vector))
         for n in range(1, nmax+1):
             # Our candidate initial stepsize is 0.1, 0.001, ...
             h = 0.1 ** n
@@ -1308,9 +1324,10 @@ def estimate_effect(moment_vector,
             # hh is the current step size.
             hh = h
             # Calculate an approximate derivative using stepsize hh
-            a[0, 0] = (rcfast(effect + hh, simplified_moments) -
-                       rcfast(effect - hh, simplified_moments)).item() / \
-                      (2.0 * hh)
+            a[0, 0] = (rcfast(effect + hh * eff_scale,
+                              simplified_moments) -
+                       rcfast(effect - hh * eff_scale,
+                              simplified_moments)).item() / (2.0 * hh)
             # Set the error to very large
             err = big
             # Now we try progressively smaller stepsizes
@@ -1319,8 +1336,10 @@ def estimate_effect(moment_vector,
                 hh = hh / con
                 # Calculate an approximate derivative with the new
                 # stepsize
-                a[0, k-1] = ((rcfast(effect + hh, simplified_moments) -
-                              rcfast(effect - hh, simplified_moments)).item() /
+                a[0, k-1] = ((rcfast(effect + hh * eff_scale,
+                                     simplified_moments) -
+                              rcfast(effect - hh * eff_scale,
+                                     simplified_moments)).item() /
                              (2.0 * hh))
                 # Then use Neville's method to estimate the error
                 for m in range(2, k + 1):
@@ -1352,14 +1371,14 @@ def estimate_effect(moment_vector,
             # Second, estimate the vector (drc / dmoment_vector)
             for i in range(1, len(moment_vector) + 1):
                 hh = h
-                deps[i-1] = hh
+                deps[i-1] = hh * mv_scales[i-1]
                 a[0, 0] = ((rcfun(moment_vector + deps, effect) -
                             rcfun(moment_vector - deps, effect)).item() /
                            (2.0 * hh))
                 err = big
                 for k in range(2, ntab + 1):
                     hh = hh / con
-                    deps[i-1] = hh
+                    deps[i-1] = hh * mv_scales[i-1]
                     a[0, k - 1] = (rcfun(moment_vector + deps,
                                          effect) -
                                    rcfun(moment_vector - deps,
@@ -1389,18 +1408,22 @@ def estimate_effect(moment_vector,
             # deffect and dmoments. We also have the maximum approximation
             # error for the current h stored in errmax. If that
             # approximation error is "good enough" we are done and can
-            # exit the loop
-            if errmax < 0.01:
+            # exit the loop. Otherwise we will try again with a smaller h
+            if errmax < best_errmax:
+                best_errmax = errmax
+                best_deffect = deffect
+                best_dmoments[:] = dmoments
+            if errmax < DERIV_TOL:
                 break
-            # Otherwise we will try again with a smaller h
-            if n == nmax:
-                msg1 = "Inaccurate SE for effectL/H."
-                msg2 = "Try normalizing variables."
-                warn(msg1 + " " + msg2)
+        deffect = best_deffect
+        dmoments[:] = best_dmoments
+        warn_if_inaccurate(best_errmax, "effectL/H")
         # Finally, we apply the implicit function theorem to calculate the
         # gradient that we actually need:
         #   deffect/dmoments = -(drc/dmoments)/(drc/deffect)
-        effect_estimate[j-1, 1:] = -dmoments / deffect
+        # after converting both derivatives back to the original units.
+        effect_estimate[j-1, 1:] = -((dmoments / mv_scales) /
+                                     (deffect / eff_scale))
     return effect_estimate
 
 
@@ -1438,6 +1461,53 @@ def pole_bounds(bounds, rc_range, effect_inf, effect_segments,
         rc_below = scalar_rcfast(np.max(below), simplified_moments)
         result[1] = bool(rc_range[0] <= rc_below <= rc_range[1])
     return result
+
+
+def warn_if_inaccurate(errmax, name):
+    """Warns if a numerical derivative's estimated error is too large."""
+    if errmax >= DERIV_WARN_TOL:
+        warn(f"Inaccurate SE for {name}. Try normalizing variables.")
+
+
+def moment_scales(moment_vector):
+    """Returns the natural scale of each element of moment_vector.
+
+    Element h of moment_vector is E(w_a * w_b) for some pair of
+    variables (a, b) in W = [1 X Y Z]. Its natural scale is sd(w_a) *
+    sd(w_b), where the intercept is given a standard deviation of one.
+    If every variable is rescaled by a constant, each element of
+    moment_vector and its natural scale change by the same factor. So
+    taking finite differences in these units (as estimate_parameter and
+    estimate_effect do) makes standard errors invariant to the units in
+    which the variables are measured.
+    """
+    # pylint: disable=invalid-name
+    m = len(moment_vector)
+    k = int((np.sqrt(1 + 8 * m) + 1) / 2)
+    mvtmp = np.append(1.0, moment_vector)
+    iu = np.triu_indices(k)
+    full = np.empty((k, k))
+    full[iu] = mvtmp
+    means = full[0, :]
+    variances = np.diag(full) - means ** 2
+    # A variable with zero, negative or non-finite variance (which
+    # check_moments should already have caught) gets a scale of one.
+    ok = np.isfinite(variances) & (variances > 0.0)
+    sds = np.where(ok, np.sqrt(np.where(ok, variances, 1.0)), 1.0)
+    sds[0] = 1.0
+    return np.outer(sds, sds)[iu][1:]
+
+
+def effect_scale(moment_vector):
+    """Returns the natural scale of effect, sd(y)/sd(z).
+
+    See moment_scales. Returns one if either standard deviation is zero
+    or not finite.
+    """
+    scales = moment_scales(moment_vector)
+    sd_y = np.sqrt(scales[-3])
+    sd_z = np.sqrt(scales[-1])
+    return sd_y / sd_z
 
 
 def simplify_moments(moment_vector):
@@ -1669,8 +1739,33 @@ def rc_minus_rc(effect, simplified_moments_and_rc):
     return rc1 - rc0
 
 
-def estimate_parameter(func, moment_vector):
-    """Estimates a parameter and its gradient."""
+def estimate_parameter(func, moment_vector, fscale=1.0):
+    """Estimates a parameter and its gradient.
+
+    Parameters
+    ----------
+    func : callable
+        a function of moment_vector returning a scalar parameter
+    moment_vector : ndarray of floats
+        the moment vector (see estimate_model)
+    fscale : float
+        the natural scale of func's value, used to decide whether the
+        numerical derivatives are accurate enough. Default is 1.0,
+        which is appropriate for unit-free parameters like rc_inf and
+        rc(0). Use effect_scale(moment_vector) for effect_inf.
+
+    Returns
+    -------
+    ndarray
+        the parameter estimate followed by its gradient with respect to
+        moment_vector.
+
+    Notes
+    -----
+    Finite differences are taken in units of each moment's natural scale
+    (see moment_scales), so the results do not depend on the units in
+    which the variables are measured.
+    """
     # pylint: disable=too-many-locals,invalid-name
     parameter_estimate = np.zeros(len(moment_vector) + 1)
     parameter_estimate[0] = func(moment_vector)
@@ -1686,6 +1781,9 @@ def estimate_parameter(func, moment_vector):
     fac = geop(con2, con2, ntab - 1)
     a = np.zeros((ntab, ntab))
     if np.isfinite(parameter_estimate[0]):
+        mv_scales = moment_scales(moment_vector)
+        best_errmax = np.inf
+        best_gradient = np.zeros(len(moment_vector))
         for n in range(1, nmax + 1):
             h = 0.1 ** n
             errmax = 0.0
@@ -1700,8 +1798,9 @@ def estimate_parameter(func, moment_vector):
                 # successive value of HH is the previous value divided by CON
                 # (which is set to 1.4)
                 hh = h
-                # Set element i of DEPS to HH.
-                deps[i - 1] = hh
+                # Set element i of DEPS to HH (in units of the moment's
+                # natural scale).
+                deps[i - 1] = hh * mv_scales[i - 1]
                 # Calculate the first approximation
                 a[0, 0] = (func(moment_vector + deps) -
                            func(moment_vector - deps)) / (2.0*hh)
@@ -1713,7 +1812,7 @@ def estimate_parameter(func, moment_vector):
                     # Generate the next step size
                     hh = hh / con
                     # Set DEPS based on that step size
-                    deps[i - 1] = hh
+                    deps[i - 1] = hh * mv_scales[i - 1]
                     # Calculate the approximate derivative for that step size
                     a[0, j - 1] = (func(moment_vector + deps) -
                                    func(moment_vector - deps)) / (2.0*hh)
@@ -1740,14 +1839,18 @@ def estimate_parameter(func, moment_vector):
                     if np.abs(a[j - 1, j - 1] - a[j - 2, j - 2]) >= \
                        (safe * err):
                         break
-                errmax = max(errmax, err)
-                parameter_estimate[i] = dfridr
-            if errmax < 0.01:
+                errmax = max(errmax, err / fscale)
+                # Convert the derivative back to the original units
+                parameter_estimate[i] = dfridr / mv_scales[i - 1]
+            # Keep the most accurate gradient so far, and stop once it is
+            # accurate enough
+            if errmax < best_errmax:
+                best_errmax = errmax
+                best_gradient[:] = parameter_estimate[1:]
+            if errmax < DERIV_TOL:
                 break
-            if n == nmax:
-                msg1 = f"Inaccurate SE for {func.__name__}."
-                msg2 = "Try normalizing variables."
-                warn(msg1 + " " + msg2)
+        parameter_estimate[1:] = best_gradient
+        warn_if_inaccurate(best_errmax, func.__name__)
     else:
         parameter_estimate[1:] = 0.0   # or change to internal_nan
     return parameter_estimate

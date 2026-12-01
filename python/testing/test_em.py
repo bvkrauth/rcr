@@ -72,14 +72,33 @@ def test_em_rct():
     """estimate for perfect RCT: cov(z,x)=0"""
     mv1 = np.array([0, 0, 0, 1, 0.5, 0.0, 1, 0.5, 1.0])
     lr1 = np.array([0.0, 1.0])
-    # This test currently fails with an UnboundLocalError
-    try:
+    with pytest.warns(UserWarning, match="var\\(zhat\\) = 0"):
         test_result = estimate_model(mv1, lr1)[0]
-    except UnboundLocalError:
-        pass
-    else:
-        assert np.all(test_result[0:3, 0] > 1000)
-        assert test_result[3:4, 0] == pytest.approx(0.5, rel=1e-04)
+    # rc_inf is infinite.  effect_inf and rc(0) go to +inf or -inf
+    # depending on the sign of cov(z,x) as it goes to zero (see
+    # test_em_nearrct), so they are undefined (NaN) here.
+    assert test_result[0, 0] == np.inf
+    assert np.all(np.isnan(test_result[1:3, 0]))
+    # The identified set is the OLS estimate cov(y,z)/var(z) = 0.5, with
+    # its gradient
+    assert test_result[3:5, 0] == pytest.approx(0.5)
+    true_gradient = np.zeros(len(mv1))
+    true_gradient[7] = 1.0
+    true_gradient[8] = -0.5
+    assert test_result[3, 1:] == pytest.approx(true_gradient, abs=1e-8)
+    assert np.array_equal(test_result[3, :], test_result[4, :])
+
+
+@pytest.mark.parametrize("lr1", [[-np.inf, 0.0], [-np.inf, 1.0],
+                                 [0.0, np.inf]])
+def test_em_rct_unbounded(lr1):
+    """estimate for perfect RCT with unbounded rc_range"""
+    mv1 = np.array([0, 0, 0, 1, 0.5, 0.0, 1, 0.5, 1.0])
+    with pytest.warns(UserWarning, match="var\\(zhat\\) = 0"):
+        test_result = estimate_model(mv1, np.array(lr1))[0]
+    assert test_result[3, 0] == -np.inf
+    assert test_result[4, 0] == np.inf
+    assert np.all(test_result[3:5, 1:] == 0.0)
 
 
 def test_em_invalid():

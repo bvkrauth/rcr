@@ -98,7 +98,9 @@ class RCR:
         of parameter estimates. Currently-available options
         are 'nonrobust' (the usual standard errors for
         a random sample) and 'cluster' (cluster-robust
-        standard errors)
+        standard errors). If cov_type is 'cluster' and groupvar
+        is None, each observation is treated as its own cluster,
+        which gives heteroskedasticity-robust standard errors.
         Default is 'nonrobust'.
     vceadj : float
         Optional degrees of freedom adjustment factor. The covariance
@@ -197,7 +199,7 @@ class RCR:
     def __init__(self,
                  endog,
                  exog,
-                 rc_range=np.array([0.0, 1.0]),
+                 rc_range=(0.0, 1.0),
                  cov_type="nonrobust",
                  vceadj=1.0,
                  citype="conservative",
@@ -246,7 +248,9 @@ class RCR:
         self.controlvars = " ".join([str(item) for
                                      item in
                                      self.exog_names[1:]])
-        self.rc_range = np.asarray(rc_range)
+        # Copy rc_range so the model does not share an array with the
+        # caller (or with other models)
+        self.rc_range = np.array(rc_range, dtype=float)
         self.cov_type = cov_type
         self.vceadj = vceadj
         self.citype = citype
@@ -886,8 +890,13 @@ class RCRResults:
                        "No. Controls",
                        "Cov. adjustment factor"]
         if self.model.cov_type == "cluster":
-            table1data.append([self.model.groupvar_name,
-                               self.model.ngroups])
+            if self.model.groupvar is None:
+                # Each observation is its own cluster
+                table1data.append(["(none)",
+                                   self.model.nobs])
+            else:
+                table1data.append([self.model.groupvar_name,
+                                   self.model.ngroups])
             table1stub1.append("Cluster variable:")
             table1stub2.append("No. Clusters")
         if self.model.weights is not None:
@@ -965,6 +974,12 @@ def estimate_model(moment_vector, rc_range):
         effectvec = np.full(1, float('nan'))
         rcvec = np.full(1, float('nan'))
         return result_matrix, effectvec, rcvec
+    # If var(zhat) = 0, the treatment is uncorrelated with the controls.
+    # rc_inf is then infinite, effect_inf and rc(0) are undefined, and the
+    # bounds on effect need special handling (see estimate_effect_zhat0).
+    if simplify_moments(moment_vector)[4] == 0.0:
+        warn("var(zhat) = 0: treatment is uncorrelated with the controls. " +
+             "rc_inf is infinite and effect_inf and rc0 are undefined.")
     # We have closed forms for the global parameters rc_inf, effect_inf,
     # and rc(0), so we just estimate them directly.
     result_matrix[0, ] = estimate_parameter(rcinf, moment_vector)
@@ -1088,11 +1103,14 @@ def estimate_effect_segments(moment_vector):
                                                    effectvec[localmax]]),
                                     (-effectmax, effectmax))
     else:
-        # If effect_inf is not finite, then we have two less elements in
-        # effect_SEGMENTS
-        effect_segments = np.concatenate([effectvec[i-1:i+1],
-                                         effectvec[localmin],
-                                         effectvec[localmax]])
+        # If effect_inf is not finite (for example, if var(zhat) = 0
+        # because the treatment is uncorrelated with the controls), or is
+        # outside of [-effectmax, effectmax], there is no pair of values
+        # bracketing it. effect_SEGMENTS then contains the two limits and
+        # any local optima.
+        effect_segments = np.append(np.concatenate([effectvec[localmin],
+                                                   effectvec[localmax]]),
+                                    (-effectmax, effectmax))
     # Sort the result (definitely necessary)
     effect_segments = np.sort(effect_segments)
     return effect_segments, effectvec, rcvec
@@ -1187,6 +1205,11 @@ def estimate_effect(moment_vector,
         effect_estimate[1, 0] = np.inf
         effect_estimate[:, 1:] = 0.0
         return effect_estimate
+    # If var(zhat) = 0 (the treatment is uncorrelated with the controls),
+    # rc(effect) is infinite everywhere except at the OLS estimate
+    # cov(y,z)/var(z), so the grid search below cannot be used.
+    if not np.isfinite(effect_inf):
+        return estimate_effect_zhat0(moment_vector, rc_range)
     # IMPORTANT_effectS is a list of effect values for which rc(effect) needs
     # to be calculated. We don't know in advance how many important values
     # there will be, so we make IMPORTANT_effectS way too big, and initialize
@@ -1427,6 +1450,36 @@ def estimate_effect(moment_vector,
     return effect_estimate
 
 
+def estimate_effect_zhat0(moment_vector, rc_range):
+    """Estimates effect and its gradient when var(zhat) = 0.
+
+    When the treatment is uncorrelated with the controls, rc(effect) is
+    infinite for every effect except the OLS estimate cov(y,z)/var(z),
+    where it is 0/0. The bounds are taken from the limit of the
+    identified set as cov(z,x) goes to zero:
+
+    - If rc_range is finite, the identified set shrinks to the OLS
+      estimate, so effect_L = effect_H = cov(y,z)/var(z).
+    - If rc_range includes rc_inf = +infinity, effect is unidentified.
+      (estimate_effect handles this case before calling this function.)
+    - Otherwise (rc_range is unbounded below only), the limiting set is
+      a half-line starting at the OLS estimate whose direction depends
+      on the sign of cov(z,x) as it goes to zero. Since that direction
+      is not determined, we report the conservative (-inf, inf).
+    """
+    effect_estimate = np.zeros((2, len(moment_vector) + 1))
+    if np.all(np.isfinite(rc_range)):
+        ols = estimate_parameter(effect_ols,
+                                 moment_vector,
+                                 fscale=effect_scale(moment_vector))
+        effect_estimate[0, :] = ols
+        effect_estimate[1, :] = ols
+    else:
+        effect_estimate[0, 0] = -np.inf
+        effect_estimate[1, 0] = np.inf
+    return effect_estimate
+
+
 def pole_bounds(bounds, rc_range, effect_inf, effect_segments,
                 simplified_moments):
     """Checks whether the bounds on effect are actually effect_inf.
@@ -1632,9 +1685,8 @@ def check_moments(moment_vector):
         if simplified_moments[3] == simplified_moments[0]:
             identified = False
             warn("Model not identified: y is an exact linear function of X")
-    # We may also want to check for var(zhat)=0.
-    # The model is identified in this case, but we may need to take special
-    # steps to get the calculations right.
+    # var(zhat) = 0 does not prevent identification, but needs special
+    # handling (see estimate_model and estimate_effect_zhat0).
     return valid, identified
 
 
@@ -1663,6 +1715,12 @@ def effectinf(moment_vector):
     effect_inf = np.nan if simplified_moments[4] == 0.0 else \
         simplified_moments[5] / simplified_moments[4]
     return effect_inf
+
+
+def effect_ols(moment_vector):
+    """Calculates the OLS estimate of effect, cov(y,z)/var(z)."""
+    simplified_moments = simplify_moments(moment_vector)
+    return simplified_moments[2] / simplified_moments[1]
 
 
 def rcfast(effect, simplified_moments):

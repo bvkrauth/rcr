@@ -443,10 +443,26 @@ program define rcr , eclass byable(recall)
     file close `outfile'
     * Read in the data from the file FORTRAN produced
     quietly insheet using "`output_file'", delimiter(" ") double clear
+    * The Python version writes a missing estimate as "." (see below). Make
+    * sure every column is numeric even if all of its values are missing.
+    quietly destring _all, replace
     * Convert it to a matrix which is called "results"
     mkmat _all, matrix(`results')
     * Restore the original data set
     restore
+    * A missing estimate means that the model is not identified, or that the
+    * identified set for betax is empty. Stata cannot post missing
+    * coefficients, so stop with an explanation rather than report zeros.
+    if missing(`results'[1,1]) {
+        di as error "The RCR model is not identified (see warning above)."
+        exit 498
+    }
+    if missing(`results'[4,1]) | missing(`results'[5,1]) {
+        di as error "The identified set for betax is empty: lambda(betax) " ///
+            "is never between " `lamb'[1,1] " and " `lamb'[1,2] "." _newline ///
+            "Try a different lambda() range."
+        exit 498
+    }
     * Get some data from the earlier estimation
     matrix `V' = e(V)
     * NOBS is the number of observations used for the calculation

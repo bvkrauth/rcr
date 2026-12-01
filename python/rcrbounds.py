@@ -32,8 +32,10 @@ This Python package is meant to be used in one of two ways:
 """
 # pylint: disable=too-many-lines
 # Standard library imports
+import io
 import logging
 import platform
+import re
 import sys
 import warnings
 from datetime import datetime
@@ -1063,6 +1065,10 @@ def estimate_model(moment_vector, rc_range, control_names=None):
     result_matrix[3:5, :] = estimate_effect(moment_vector,
                                             rc_range,
                                             effect_segments)
+    if np.all(np.isnan(result_matrix[3:5, 0])):
+        warn(f"The identified set is empty: rc(effect) is never in "
+             f"rc_range = [{rc_range[0]}, {rc_range[1]}], so effectL and "
+             f"effectH are NaN (missing in Stata).")
     return result_matrix, effectvec, rcvec
 
 
@@ -2554,11 +2560,17 @@ def check_input_values(n_moments, n_rc, external_big_number):
 
 
 def write_results(result_matrix, outfile):
-    """Writes the results_matrix array to outfile."""
+    """Writes the results_matrix array to outfile.
+
+    NaN values are written as ".", which Stata reads as missing.
+    """
     write_to_logfile(f"Writing results to output file {outfile}.")
     try:
-        with np.printoptions(threshold=np.inf, linewidth=np.inf):
-            np.savetxt(outfile, result_matrix, delimiter=" ")
+        with io.StringIO() as buffer:
+            np.savetxt(buffer, result_matrix, delimiter=" ")
+            text = re.sub(r"(?<![\w.])nan(?![\w.])", ".", buffer.getvalue())
+        with open(outfile, "w", encoding="utf-8") as out_file:
+            out_file.write(text)
     except OSError:
         msg = f"Cannot write to output file {outfile}."
         warn(msg)
@@ -2687,11 +2699,14 @@ def stata_exe(argv):
         (result_matrix0, effectvec0, rcvec0) = estimate_model(moment_vector0,
                                                               rc_range0)
 
-        # Write out the data to OUTFILE
-        write_results(translate_result(result_matrix0,
-                                       inf=external_big_number0,
-                                       nan=0.0),
-                      outfile0)
+        # Write out the data to OUTFILE. A NaN estimate (model not
+        # identified, or empty identified set) is written as "." so that
+        # Stata reads it as missing; NaN gradients are written as zero.
+        stata_results = translate_result(result_matrix0,
+                                         inf=external_big_number0,
+                                         nan=0.0)
+        stata_results[np.isnan(result_matrix0[:, 0]), 0] = np.nan
+        write_results(stata_results, outfile0)
 
         if detail_file0 != "":
             (effectvec0, rcvec0) = add_detail_tails(effectvec0,

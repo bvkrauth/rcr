@@ -1,26 +1,28 @@
 Type: Package
 Package: rcrbounds
-Title: Bounds for Linear Causal Effect under Relative Correlation
+Title: Bounds for a Linear Causal Effect under Relative Correlation
     Restrictions
 Version: 0.2.0
 Authors@R: 
-    person("Brian", "Krauth", , "bkrauth@sfu.ca", role = c("aut", "cre"),
+    person("Brian", "Krauth", , "bkrauth@sfu.ca", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-4114-5690"))
-Description: Estimates bounds on a linear causal effect under
-    a user-specified interval restriction on the (unknown)` correlation
-    between the variable of interest and missing/unobserved variables relative
-	to the (known) correlation between the variable of interest and observable
-	variables. The details of the estimation method are described in my paper
+Description: Estimates bounds on a linear causal effect under a
+    user-specified interval restriction on the (unknown) correlation between
+    the variable of interest and unobserved variables, relative to the
+    (known) correlation between the variable of interest and observed
+    variables. The estimation method is described in Krauth (2016)
     "Bounding a linear causal effect using relative correlation
-    restrictions" (Journal of Econometric Methods 2016).
+    restrictions", Journal of Econometric Methods 5(1):117-141. The
+    calculations are done by the 'rcrbounds' 'Python' module, which is
+    called through 'reticulate'.
 License: MIT + file LICENSE
 URL: https://github.com/bvkrauth/rcr
 BugReports: https://github.com/bvkrauth/rcr/issues
+SystemRequirements: Python (>= 3.11) with the rcrbounds module
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Encoding: UTF-8
-LazyData: true
 Roxygen: list(markdown = TRUE)
 Imports: 
     Formula,

@@ -80,6 +80,9 @@ To lint locally:
    to run all the lint checks that CI runs:
    - ruff, a fast linter that replaces flake8 (same rules; settings in
      `ruff.toml`). To lint a particular file, execute `ruff check rcrbounds.py`.
+   - `ruff format`, which formats the code (line length 88). The hook fixes
+     the files in place, so just stage the changes and commit again. To
+     format by hand, execute `ruff format rcrbounds.py`.
    - a check that `stata/rcrbounds.py` is an exact copy of `python/rcrbounds.py`.
    - pylint, a more extensive linter (settings in `python/.pylintrc`).
 2. After `pre-commit install`, these checks also run automatically on the
@@ -94,8 +97,8 @@ generated. The tests are run on virtual machines, and include:
    at least two versions of Python.
    - The virtual environments start out "clean" and install all required
      dependencies, so they are cleaner tests than the local ones.
-2. Running the same pre-commit lint checks (ruff, the Stata copy check, and
-   pylint) as are run locally, with pinned versions.
+2. Running the same pre-commit lint checks (ruff check, ruff format, the
+   Stata copy check, and pylint) as are run locally, with pinned versions.
 3. Measuring test coverage, and failing if it drops below the level set in
    `python/pyproject.toml`.
 

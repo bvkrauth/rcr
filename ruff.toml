@@ -1,5 +1,6 @@
 # Ruff settings for the whole repository (replaces .flake8).
-line-length = 127
+# 88 is ruff's (and Black's) default; `ruff format` wraps code to fit it.
+line-length = 88
 extend-exclude = ["r", "src"]
 
 [lint]
@@ -9,3 +10,7 @@ select = ["E", "W", "F", "C90"]
 
 [lint.mccabe]
 max-complexity = 10
+
+[format]
+# Defaults (double quotes, 4-space indent, magic trailing commas). Applied
+# by the ruff-format pre-commit hook.

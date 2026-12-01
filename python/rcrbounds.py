@@ -2533,23 +2533,24 @@ def read_data(infile):
 
 
 def check_input_values(n_moments, n_rc, external_big_number):
-    """Makes sure read_data has read in valid data."""
-    # Check to make sure n_moments is a valid value
-    #   1. It should be the same as the length of moment_vector.  if not,
-    #      just reset it.
-    #   2. It must be at least 9 (i.e., there must be at least one explanatory
-    #      variable)
-    assert n_moments >= 9
-    #   3. The number of implied explanatory variables must be an integer
+    """Makes sure read_data has read in valid data.
+
+    These values come from the input file written by Stata, so invalid
+    values are reported with die() rather than assert, which python -O
+    would skip.
+    """
+    # n_moments must be at least 9 (at least one explanatory variable), and
+    # imply a whole number of explanatory variables. read_data has already
+    # reset it to the length of moment_vector if the two differ.
     k = int((np.sqrt(9 + 8 * n_moments) - 1) / 2)
-    assert (2 * (n_moments + 1)) == int(k**2 + k)
-    # Check to make sure n_rc is a valid (i.e., positive) value
-    #   1. It should be positive.
-    assert n_rc > 0
-    #   2. For now, it should be one.
-    assert n_rc == 1
-    # Check to make sure external_big_number is a valid value
-    assert external_big_number > 0.0
+    if n_moments < 9 or (2 * (n_moments + 1)) != int(k**2 + k):
+        die(f"Invalid number of moments ({n_moments}) in input file.")
+    # n_rc must be positive, and for now it must be one.
+    if n_rc != 1:
+        die(f"Invalid number of rc ranges ({n_rc}) in input file; must be 1.")
+    # external_big_number must be positive
+    if not external_big_number > 0.0:
+        die(f"Invalid external_big_number ({external_big_number}) in input file.")
     # If external_big_number is bigger than sys.float_info.max, then issue a
     # warning but don't stop program. I'm not satisfied with this.
     if external_big_number > sys.float_info.max:

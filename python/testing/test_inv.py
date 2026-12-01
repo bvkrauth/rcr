@@ -5,6 +5,7 @@ Each test changes the data in a way that should leave the results
 unchanged, or change them in a known way, and checks that they do.
 """
 import numpy as np
+import pandas as pd
 import pytest
 
 from rcrbounds import RCR
@@ -102,3 +103,20 @@ def test_inv_flip_sign(dat, base, var):
                                                base.cov_params @
                                                transform.T,
                                                rel=1e-6)
+
+
+@pytest.mark.parametrize("extra", ["sum", "duplicate", "constant", "affine"])
+def test_inv_redundant_control(dat, base, extra):
+    """adding a control that is an exact linear function of the intercept
+    and the other controls changes nothing (it is dropped with a
+    warning)"""
+    new_dat = dat.copy()
+    new_dat["extra"] = {
+        "sum": dat["Girl"] + dat["Free_Lunch"],
+        "duplicate": dat["Girl"].astype(float),
+        "constant": pd.Series(3.0, index=dat.index),
+        "affine": 2.0 * dat["Teacher_Experience"] - 7.0}[extra]
+    controls = CONTROLS[:3] + ["extra"] + CONTROLS[3:]
+    with pytest.warns(UserWarning, match="Dropped control variable"):
+        result = fit(new_dat, controls=controls)
+    assert_same(result, base)

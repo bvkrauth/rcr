@@ -65,6 +65,11 @@ DERIV_WARN_TOL = 0.01
 # variance is zero.
 IDENT_TOL = 1.0e-10
 
+# A control variable is treated as collinear with the intercept and the
+# other controls if 1 - R^2 from regressing it on them is below
+# COLLIN_TOL (see collinear_controls()).
+COLLIN_TOL = 1.0e-9
+
 # Class definitions
 
 
@@ -345,6 +350,9 @@ class RCR:
         """Estimates rc() for a set of values."""
         effectvals = np.asarray(effectvals).flatten()
         moment_vector = self._get_mv()
+        dropped = collinear_controls(moment_vector)
+        if dropped:
+            moment_vector = reduce_moments(moment_vector, dropped)[0]
         simplified_moments = simplify_moments(moment_vector)
         effect_inf = effectinf(moment_vector)
         rcvals = rcfast(effectvals, simplified_moments)
@@ -384,7 +392,8 @@ class RCR:
             model = self.copy(**kwargs)
         moment_vector, cov_mv = model._get_mv(estimate_cov=True)
         (result_matrix, effectvec, rcvec) = \
-            estimate_model(moment_vector, model.rc_range)
+            estimate_model(moment_vector, model.rc_range,
+                           control_names=model.exog_names[1:])
         params = result_matrix[:, 0]
         cov_params = (model.vceadj *
                       result_matrix[:, 1:] @
@@ -950,7 +959,7 @@ class RCRResults:
 # Model calculation functions
 
 
-def estimate_model(moment_vector, rc_range):
+def estimate_model(moment_vector, rc_range, control_names=None):
     """Estimates the RCR model.
 
     Parameters
@@ -961,6 +970,10 @@ def estimate_model(moment_vector, rc_range):
         It is normally constructed by Stata.
     rc_range : ndarray of floats
         its elements rc values to consider
+    control_names : list of str or None
+        optional names of the control variables (excluding the
+        intercept), used only in the warning issued when collinear
+        controls are dropped.
 
     Returns
     -------
@@ -970,7 +983,27 @@ def estimate_model(moment_vector, rc_range):
         the rc(effect) function, estimated at a large
         number of points
 
+    Notes
+    -----
+    Control variables that are exact linear functions of the intercept
+    and other controls are dropped before estimation, with a warning
+    (see collinear_controls). The gradients in result_matrix are zero
+    for the moments involving dropped controls.
     """
+    dropped = collinear_controls(moment_vector)
+    if dropped:
+        if control_names is None:
+            names = [f"#{j}" for j in dropped]
+        else:
+            names = [str(control_names[j - 1]) for j in dropped]
+        warn("Dropped control variable(s) " + ", ".join(names) +
+             " because of collinearity.")
+        reduced_mv, positions = reduce_moments(moment_vector, dropped)
+        reduced_result, effectvec, rcvec = estimate_model(reduced_mv,
+                                                          rc_range)
+        return (expand_result(reduced_result, positions,
+                              len(moment_vector)),
+                effectvec, rcvec)
     write_to_logfile("Estimating model.\n")
     result_matrix = np.full((len(rc_range) + 3,
                              len(moment_vector) + 1),
@@ -1022,6 +1055,101 @@ def estimate_model(moment_vector, rc_range):
                                             rc_range,
                                             effect_segments)
     return result_matrix, effectvec, rcvec
+
+
+def moment_matrix(moment_vector):
+    """Converts moment_vector into the full matrix E(WW')."""
+    # pylint: disable=invalid-name
+    m = len(moment_vector)
+    k = int((np.sqrt(1 + 8 * m) + 1) / 2)
+    iu = np.triu_indices(k)
+    full = np.empty((k, k))
+    full[iu] = np.append(1.0, moment_vector)
+    full.T[iu] = full[iu]
+    return full
+
+
+def collinear_controls(moment_vector):
+    """Finds control variables that are collinear with the others.
+
+    Each control is checked in order. It is collinear if its variance is
+    zero (it is collinear with the intercept), or if 1 - R^2 from
+    regressing it on the controls already kept is below COLLIN_TOL. The
+    regression is done on correlations, so the check does not depend on
+    the units of the variables. This mirrors how regression software
+    usually drops the later of two collinear variables.
+
+    Returns
+    -------
+    list of int
+        the positions of the collinear controls in W = [1 X Y Z]
+        (so 1 is the first control). The list is empty if there are no
+        collinear controls, or if all controls would be dropped (in which
+        case check_moments reports the problem).
+    """
+    full = moment_matrix(moment_vector)
+    k = full.shape[0]
+    cov = full - np.outer(full[0, :], full[0, :])
+    keep = []
+    dropped = []
+    for j in range(1, k - 2):
+        var_j = cov[j, j]
+        scale_j = COLLIN_TOL * abs(full[j, j])
+        if not np.isfinite(var_j) or var_j < -scale_j:
+            # Invalid moments: leave them for check_moments to report
+            return []
+        if var_j <= scale_j:
+            dropped.append(j)
+            continue
+        if keep:
+            sds = np.sqrt(np.diag(cov)[keep])
+            corr = cov[np.ix_(keep, keep)] / np.outer(sds, sds)
+            corr_j = cov[keep, j] / (sds * np.sqrt(var_j))
+            try:
+                resid = 1.0 - corr_j @ np.linalg.solve(corr, corr_j)
+            except np.linalg.LinAlgError:
+                return []
+        else:
+            resid = 1.0
+        if resid <= COLLIN_TOL:
+            dropped.append(j)
+        else:
+            keep.append(j)
+    if not keep:
+        return []
+    return dropped
+
+
+def reduce_moments(moment_vector, dropped):
+    """Removes the moments that involve the dropped variables.
+
+    Returns
+    -------
+    reduced_mv : ndarray
+        the moment vector for W without the dropped variables
+    positions : ndarray of int
+        the position in moment_vector of each element of reduced_mv
+    """
+    m = len(moment_vector)
+    k = int((np.sqrt(1 + 8 * m) + 1) / 2)
+    index = np.full((k, k), -1)
+    index[np.triu_indices(k)] = np.arange(-1, m)
+    kept = np.setdiff1d(np.arange(k), dropped)
+    positions = index[np.ix_(kept, kept)][np.triu_indices(len(kept))][1:]
+    return moment_vector[positions], positions
+
+
+def expand_result(reduced_result, positions, n_moments):
+    """Expands a result matrix for reduced moments to all moments.
+
+    Gradients with respect to the moments that were removed are zero.
+    Rows that are entirely NaN (no estimate) stay entirely NaN.
+    """
+    result = np.zeros((reduced_result.shape[0], n_moments + 1))
+    result[:, 0] = reduced_result[:, 0]
+    result[:, positions + 1] = reduced_result[:, 1:]
+    result[np.all(np.isnan(reduced_result), axis=1), :] = np.nan
+    return result
 
 
 def estimate_effect_segments(moment_vector):

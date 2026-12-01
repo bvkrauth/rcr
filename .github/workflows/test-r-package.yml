@@ -65,10 +65,40 @@ jobs:
         working-directory: r/rcrbounds
         upload-snapshots: true
 
+  roxygen:
+    # The files in man/ and NAMESPACE are generated from the roxygen
+    # comments in R/ by roxygen2. Fail if they are out of date, so that
+    # hand edits to man/ (which roxygen2 would overwrite) are caught.
+    name: roxygen documentation up to date
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+    - uses: actions/checkout@v5
+    - name: Set up R
+      uses: r-lib/actions/setup-r@v2
+      with:
+        use-public-rspm: true
+    - name: Install R dependencies
+      uses: r-lib/actions/setup-r-dependencies@v2
+      with:
+        working-directory: r/rcrbounds
+        extra-packages: any::roxygen2
+    - name: Regenerate documentation
+      working-directory: r/rcrbounds
+      run: Rscript -e 'roxygen2::roxygenise()'
+    - name: Check for differences
+      run: |
+        git add -N r/rcrbounds/man
+        if ! git diff --exit-code -- r/rcrbounds/man r/rcrbounds/NAMESPACE; then
+          echo "::error::man/ or NAMESPACE is out of date. Run roxygen2::roxygenise() in r/rcrbounds and commit the result."
+          exit 1
+        fi
+
   report:
     # Open (or add to) an issue when a scheduled run fails, so the failure
     # reaches the repository owner even if nobody is watching the Actions tab.
-    needs: [check]
+    needs: [check, roxygen]
     if: ${{ failure() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     permissions:

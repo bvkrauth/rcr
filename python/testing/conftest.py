@@ -76,6 +76,17 @@ def fixture_read_only_file(tmp_path):
     return str(infile)
 
 
+@pytest.fixture(name="unwritable_file")
+def fixture_unwritable_file(read_only_file):
+    """get read only file, skipping the test if it can still be written
+
+    chmod does not stop the root user (e.g., in a container) from writing.
+    """
+    if os.access(read_only_file, os.W_OK):
+        pytest.skip("read-only file is writable by this user")
+    return read_only_file
+
+
 @pytest.fixture(name="infile")
 def fixture_infile():
     """get test data"""

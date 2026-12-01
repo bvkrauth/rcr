@@ -30,11 +30,11 @@ def test_slf_none():
 
 
 # Exceptions
-def test_slf_readonly(read_only_file):
+def test_slf_readonly(unwritable_file):
     """warn and continue if read-only file"""
     oldlogfile = get_logfile()
     with pytest.warns(UserWarning, match="Cannot write to logfile"):
-        start_logfile(read_only_file)
+        start_logfile(unwritable_file)
     set_logfile(oldlogfile)
 
 

@@ -32,12 +32,12 @@ def test_wd_nofile():
     write_details(effectvec, rcvec, "")
 
 
-def test_wd_readonly(read_only_file):
+def test_wd_readonly(unwritable_file):
     """warn and continue if read-only file"""
     effectvec = np.zeros(3)
     rcvec = np.zeros(3)
     with pytest.warns(UserWarning, match="Cannot write"):
-        write_details(effectvec, rcvec, read_only_file)
+        write_details(effectvec, rcvec, unwritable_file)
 
 
 def test_wd_badfolder():

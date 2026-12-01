@@ -140,7 +140,8 @@ RCRBOUNDS pacakge, making sure dependencies are handled correctly.
 
 To create a distribution for the Python module:
 
-1. Edit the version number in `setup.cfg`.
+1. Edit the version number (`__version__`) near the top of `rcrbounds.py`.
+   `setup.cfg` reads it from there, and the Stata log file reports it.
 2. Update build and twine:  
    `python -m pip install --upgrade build`  
    `python -m pip install --upgrade twine`

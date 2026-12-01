@@ -447,6 +447,19 @@ program define rcr , eclass byable(recall)
     mkmat _all, matrix(`results')
     * Restore the original data set
     restore
+    * A missing estimate means that the model is not identified, or that the
+    * identified set for betax is empty. Stata cannot post missing
+    * coefficients, so stop with an explanation rather than report zeros.
+    if missing(`results'[1,1]) {
+        di as error "The RCR model is not identified (see warning above)."
+        exit 498
+    }
+    if missing(`results'[4,1]) | missing(`results'[5,1]) {
+        di as error "The identified set for betax is empty: lambda(betax) " ///
+            "is never in [" `lamb'[1,1] ", " `lamb'[1,2] "]." _newline ///
+            "Try a different lambda() range."
+        exit 498
+    }
     * Get some data from the earlier estimation
     matrix `V' = e(V)
     * NOBS is the number of observations used for the calculation

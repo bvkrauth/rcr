@@ -34,6 +34,10 @@ The following Stata do-files reproduce past bugs/issues and check their fixes:
    (-50,50). Fixed in the Python version (issue #13); this do-file
    now checks the fix, but the bug remains in the deprecated
    Fortran version.
+ - `test_bug015.do`: When the identified set for betax is empty, rcr
+   reports bounds of zero with no warning. Fixed in the Python version
+   (rcr now warns and stops with error 498); this do-file checks the fix,
+   but the bug remains in the deprecated Fortran version.
 
 
 

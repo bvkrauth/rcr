@@ -1,0 +1,29 @@
+# Run `pre-commit install` once to run these checks on every commit, or
+# `pre-commit run --all-files` to run them by hand. CI runs them too
+# (.github/workflows/lint.yml). Hook versions are pinned; update them
+# deliberately with `pre-commit autoupdate`.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      # Lint settings are in ruff.toml
+      - id: ruff-check
+  - repo: local
+    hooks:
+      - id: stata-copy
+        name: stata/rcrbounds.py is a copy of python/rcrbounds.py
+        language: system
+        entry: >-
+          python -c "import filecmp, sys;
+          sys.exit(0 if filecmp.cmp('python/rcrbounds.py', 'stata/rcrbounds.py', shallow=False)
+          else 'Copy python/rcrbounds.py to stata/rcrbounds.py')"
+        files: rcrbounds\.py$
+        pass_filenames: false
+      - id: pylint
+        # Uses the pylint installed in your environment (pinned in CI), since
+        # it needs rcrbounds and its dependencies to check imports.
+        name: pylint
+        language: system
+        entry: pylint --rcfile=python/.pylintrc
+        files: ^python/.*\.py$
+        types: [python]

@@ -1,0 +1,11 @@
+# Ruff settings for the whole repository (replaces .flake8).
+line-length = 127
+extend-exclude = ["r", "src"]
+
+[lint]
+# Same checks flake8 ran: pycodestyle errors/warnings, pyflakes, and
+# McCabe complexity.
+select = ["E", "W", "F", "C90"]
+
+[lint.mccabe]
+max-complexity = 10

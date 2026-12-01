@@ -57,9 +57,15 @@ cd python
 pip install --editable ".[test]" # editable install of rcrbounds, plus pytest and patsy
 python -m pytest                  # run the full test suite (settings in pyproject.toml)
 python -m pytest --cov            # same, with coverage; fails below the gate in pyproject.toml
-flake8 ..                         # lint (settings in the repo's .flake8; blocking in CI)
+pre-commit run --all-files        # all lint checks, as CI runs them (see below)
+ruff check ..                     # lint only (settings in the repo's ruff.toml)
 pylint $(git ls-files '*.py')     # must be run from python/ so python/.pylintrc is used
 ```
+
+Lint checks are defined in `.pre-commit-config.yaml` at the repo root: ruff (replacing flake8,
+same rules: pycodestyle, pyflakes, complexity ≤ 10), a check that `stata/rcrbounds.py` is
+identical to `python/rcrbounds.py`, and pylint. Run `pre-commit install` once to run them on
+every commit. pylint runs from your environment, so install it alongside the package.
 
 Packaging metadata is all in `python/pyproject.toml` (PEP 621); the version is read from
 `__version__` in `rcrbounds.py`. Deprecation warnings triggered by `rcrbounds` itself are
@@ -77,8 +83,8 @@ CI runs on pushes, pull requests and manual dispatch:
   dependency versions (the lower bounds in `pyproject.toml`; keep the two in sync).
   The Ubuntu/Python 3.12 job also measures coverage and fails if it drops below
   `fail_under` in `[tool.coverage.report]`.
-- `.github/workflows/lint.yml` checks that `stata/rcrbounds.py` is identical to
-  `python/rcrbounds.py`, then runs flake8 and pylint (pinned versions) on Ubuntu/Python 3.13.
+- `.github/workflows/lint.yml` runs `pre-commit run --all-files` (ruff, the Stata copy check,
+  and pylint, all pinned) on Ubuntu/Python 3.13.
 
 `testing/test_script.py` runs `rcrbounds.py` as a script, the way Stata calls it, for both copies.
 

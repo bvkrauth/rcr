@@ -39,7 +39,9 @@ directory).
 5. Install required scripts with:  
    `python -m pip install numpy pandas scipy statsmodels matplotlib`
 6. Install required scripts for testing with:  
-   `python -m pip install patsy pytest flake8`
+   `python -m pip install --editable ".[test]" pylint pre-commit`  
+   (from the `python` folder; this installs rcrbounds, pytest, patsy and
+   pytest-cov), then run `pre-commit install` once from the repo root.
 
 Other virtual environment commands:
 
@@ -73,18 +75,15 @@ performed by following these steps:
 
 To lint locally:
 
-1. Execute:  
-   `flake8 --exclude .venv`  
-   to lint all Python files in the current folder and its subfolders using
-   flake8.  
-   - flake8 is a basic linter for Python.
-   - To lint a particular file, execute `flake8 rcrbounds.py`
-2. Execute:  
-   `pylint rcrbounds.py rcr_example.py`  
-   to lint the Python files in this folder using pylint.
-   - pylint is a more extensive linter than flake8.
-   - pylint needs to be called from the same folder that contains the file(s) to
-     be linted, and the filenames have to be provided explicitly.
+1. Execute (from the repo root):  
+   `pre-commit run --all-files`  
+   to run all the lint checks that CI runs:
+   - ruff, a fast linter that replaces flake8 (same rules; settings in
+     `ruff.toml`). To lint a particular file, execute `ruff check rcrbounds.py`.
+   - a check that `stata/rcrbounds.py` is an exact copy of `python/rcrbounds.py`.
+   - pylint, a more extensive linter (settings in `python/.pylintrc`).
+2. After `pre-commit install`, these checks also run automatically on the
+   files changed in each commit.
 
 ### Remote testing for Python
 
@@ -95,9 +94,10 @@ generated. The tests are run on virtual machines, and include:
    at least two versions of Python.
    - The virtual environments start out "clean" and install all required
      dependencies, so they are cleaner tests than the local ones.
-2. Running the flake8 and pylint linters. The configuration for these linters is
-   slightly more strict than for the local versions of the linters, so they will
-   sometimes flag things that are not flagged locally.
+2. Running the same pre-commit lint checks (ruff, the Stata copy check, and
+   pylint) as are run locally, with pinned versions.
+3. Measuring test coverage, and failing if it drops below the level set in
+   `python/pyproject.toml`.
 
 ### Install testing for Python
 

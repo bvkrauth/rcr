@@ -2322,14 +2322,9 @@ def robust_cov(dat,
         ubarmat = umat
         dofadj = nobs/(nobs-1)
     else:
-        ubar = resid.groupby(groupvar).sum()
         ngroups = sum(pd.Series(weights).groupby(groupvar).sum() > 0)
-        bothu = resid.join(ubar,
-                           on=groupvar,
-                           how="right",
-                           rsuffix=".ubar").sort_index()
-        ubarmat = np.asarray(bothu.loc[:,
-                                       bothu.columns.str.endswith('.ubar')])
+        # Each row's group total of the residuals
+        ubarmat = np.asarray(resid.groupby(groupvar).transform("sum"))
         ubarmat = (ubarmat.T * weights).T
         dofadj = ngroups / (ngroups - 1)
     out = np.dot(ubarmat.T, umat) * dofadj

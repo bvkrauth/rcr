@@ -1,0 +1,49 @@
+# rcrbounds 1.0.0
+
+First release on CRAN.
+
+## Breaking changes
+
+* `summary()` labels its test statistics "z value" and "Pr(>|z|)" rather
+  than "t value" and "Pr(>|t|)", since the p-values are based on the
+  normal distribution.
+* `confint()` labels its columns as `stats::confint()` does (for example
+  "2.5 %" rather than "2.5  %").
+* `plot()` stops with an error if the result has no Python object (it was
+  estimated with `pyobj = FALSE`, or loaded from a file), rather than
+  re-estimating the model.
+* `install_rcrpy()` is deprecated and will be removed in a future version
+  (#88); see below. It now takes `pip` and `...`, which are passed on to
+  `reticulate::py_install()`, instead of `method` and `conda`.
+
+## New features and improvements
+
+* The package declares its Python requirement with
+  `reticulate::py_require()`, so reticulate sets up a Python environment
+  with the rcrbounds Python package automatically. Users who manage their
+  own Python environment can install the package with
+  `reticulate::py_install("rcrbounds")`. This requires reticulate 1.41 or
+  later.
+* The package declares which versions of the rcrbounds Python package it
+  supports (currently >= 3.0.1 and < 4.0), and gives a clear error if an
+  unsupported version is installed in a Python environment you manage
+  yourself.
+* New `nobs()` method. `rcr()` results now include the number of
+  observations, the number of clusters and the `rc_range` used, and
+  `summary()` reports them (#108).
+* `rcr()` checks its formula and `rc_range` and gives clear error messages.
+* `confint()` and `summary()` check `level` and `citype`. In particular,
+  `level = 95` is now an error rather than a table of `NaN`.
+
+## Bug fixes
+
+* `cluster` is now evaluated like `weights`: it can name a column of
+  `data`, and it is subject to `subset` and `na.action`. Before,
+  `cluster = id` failed unless `id` existed outside `data`, and clustering
+  failed whenever observations were dropped.
+* The Imbens-Manski confidence interval no longer becomes `(-Inf, Inf)`
+  when the standard errors are zero.
+
+# rcrbounds 0.2.0
+
+* Development version, installed from GitHub.

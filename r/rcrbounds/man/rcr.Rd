@@ -31,7 +31,7 @@ from which \code{rcr} is called.}
 
 \item{rc_range}{An optional numeric vector of length two indicating
 the assumed range for the relative correlation parameter
-lambda.\code{-Inf} is allowed for the lower bound, and \code{Inf} is
+lambda. \code{-Inf} is allowed for the lower bound, and \code{Inf} is
 allowed for the upper bound.}
 
 \item{subset}{An optional vector specifying a subset of observations
@@ -41,7 +41,8 @@ to be used in the fitting process.}
 process.}
 
 \item{cluster}{An optional vector defining groups for cluster-robust
-covariance matrix estimation.}
+covariance matrix estimation. Like \code{weights}, it is looked up
+first in \code{data}, and is subject to \code{subset} and \code{na.action}.}
 
 \item{na.action}{An optional function which indicates what should happen when
 the data contain \code{NA}s. The default is set by the \code{na.action} setting
@@ -65,27 +66,34 @@ a list containing the following components:
 \item{\code{coefficients}}{a named vector of coefficients}
 \item{\code{cov.unscaled}}{the estimated covariance matrix for \code{coefficients}}
 \item{\code{na.action}}{(where relevant) information returned by model.frame on
-the special handling of NAs..}
+the special handling of NAs.}
 \item{\code{xlevels}}{(where relevant) a record of the levels of the factors
-used in fitting..}
+used in fitting.}
 \item{\code{call}}{the matched call.}
 \item{\code{terms}}{the terms object used.}
 \item{\code{model}}{if requested (the default), the model frame used.}
 \item{\code{weights}}{(where relevant) the specified weights.}
 \item{\code{cluster}}{(where relevant) the specified cluster identifier.}
+\item{\code{nobs}}{the number of observations used (with positive weight,
+if there are weights).}
+\item{\code{ngroups}}{(where relevant) the number of clusters.}
+\item{\code{rc_range}}{the assumed range for the relative correlation
+parameter.}
 \item{\code{pyobj}}{if requested (the default), a pointer to the Python object
 returned by \code{\link[=rcr_fit]{rcr_fit()}}. }
 }
 }
 \description{
-\code{rcr()} estimates the linear casual effect of a scalar explanatory
+\code{rcr()} estimates the linear causal effect of a scalar explanatory
 variable on a scalar outcome, under a relative correlation restriction
 of the form described in Krauth (2016).
 }
 \details{
-Most of the calculations are done in an external Python function which
-is called by \code{rcr()}. You may need to call the \code{\link[=install_rcrpy]{install_rcrpy()}} function
-to install the package the first time you wish to use this function.
+Most of the calculations are done by the rcrbounds Python package, which
+is called by \code{rcr()}. The first time you use \code{rcr()}, reticulate may take
+a moment to set up a Python environment with that package. If you prefer
+to manage your own Python environment, install the package into it with
+\code{reticulate::py_install("rcrbounds")}.
 
 The \code{formula} argument should be in the form
 \code{outcome ~ treatment | c1 + c2 + c3},
@@ -106,10 +114,12 @@ rcr(weight ~ Time | Diet, ChickWeight, rc_range = c(0, 2))
 Krauth, B. V. (2016). "Bounding a linear causal effect using
 relative correlation restrictions"
 \emph{Journal of Econometric Methods} 5(1): 117-141.
+\doi{10.1515/jem-2013-0013}
 }
 \seealso{
 \code{\link[=rcr_fit]{rcr_fit()}} the lower-level model fitting command,
 \code{\link[=coefficients]{coefficients()}} to retrieve coefficient estimates,
+\code{\link[=nobs.rcr]{nobs.rcr()}} to retrieve the number of observations,
 \code{\link[=vcov.rcr]{vcov.rcr()}} to retrieve the covariance matrix,
 \code{\link[=summary.rcr]{summary.rcr()}} to produce a table summarizing results,
 \code{\link[=confint.rcr]{confint.rcr()}} to produce confidence intervals,

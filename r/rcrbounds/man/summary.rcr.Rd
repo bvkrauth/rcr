@@ -35,17 +35,22 @@ passed to \code{print()}}
 of a call to \code{summary.rcr}.}
 }
 \value{
-\code{summary.rcr()} returns an object of class "\code{rcr.summary}", which
+\code{summary.rcr()} returns an object of class "\code{summary.rcr}", which
 is a list containing the following components:
 \describe{
 \item{\code{call}}{the matched call.}
 \item{\code{terms}}{the terms object used.}
 \item{\code{coefficients}}{a matrix of coefficient estimates, standard errors,
-t-statistics and p-values}
+z-statistics and p-values}
 \item{\code{cov.unscaled}}{the estimated covariance matrix for \code{coefficients}}
 \item{\code{effect_ci}}{the confidence interval for the causal effect}
 \item{\code{citype}}{the confidence interval type used for \code{effect_ci}}
 \item{\code{level}}{the confidence level used for \code{effect_ci}}
+\item{\code{nobs}}{the number of observations used}
+\item{\code{ngroups}}{(where relevant) the number of clusters}
+\item{\code{rc_range}}{the assumed range for the relative correlation
+parameter}
+\item{\code{weighted}}{\code{TRUE} if the model was estimated with weights}
 }
 \code{print.summary.rcr()} returns its own \code{x} argument invisibly.
 }

@@ -1,36 +1,90 @@
-#   Install Package:           'Ctrl + Shift + B'
-#   Check Package:             'Ctrl + Shift + E'
-#   Test Package:              'Ctrl + Shift + T'
-
-
-# global reference to rcrpy (will be initialized in .onLoad)
+# Reference to the rcrbounds Python module (initialized in .onLoad)
 rcrpy <- NULL
 
+# Supported versions of the rcrbounds Python package: at least
+# rcrpy_version_min (the oldest release this version of the R package is
+# tested against, in CI) and below rcrpy_version_max (the next major
+# release, which may change the API). Raise rcrpy_version_min to the
+# latest Python release before each R release.
+rcrpy_version_min <- "3.0.1"
+rcrpy_version_max <- "4.0"
+
+# Whether the installed Python package has been checked (see
+# check_rcrpy_version)
+rcrpy_state <- new.env(parent = emptyenv())
+rcrpy_state$checked <- FALSE
+
 .onLoad <- function(libname, pkgname) {
-  reticulate::py_require("rcrbounds")
-  # use superassignment to update global reference to rcrbounds
+  # Declare the Python requirement; unless the user has chosen a Python
+  # environment, reticulate provides one with rcrbounds installed
+  reticulate::py_require(paste0(
+    "rcrbounds>=", rcrpy_version_min,
+    ",<", rcrpy_version_max
+  ))
+  # Delay loading so that Python starts only when it is first needed,
+  # and the user can still choose a Python environment before that
   rcrpy <<- reticulate::import("rcrbounds", delay_load = TRUE)
 }
 
 
-#' Install rcrbounds Python package
+# py_require() enforces the supported versions only when reticulate sets
+# up the Python environment itself. Check the version once per session,
+# so that users with their own Python environment get a clear message.
+check_rcrpy_version <- function() {
+  if (rcrpy_state$checked) {
+    return(invisible(TRUE))
+  }
+  # Older releases of the Python package have no __version__ attribute,
+  # so ask the package metadata instead
+  version <- reticulate::import("importlib.metadata")$version("rcrbounds")
+  version <- package_version(version)
+  if (version < rcrpy_version_min || version >= rcrpy_version_max) {
+    stop(paste0(
+      "rcrbounds needs version >=", rcrpy_version_min, ",<",
+      rcrpy_version_max, " of the rcrbounds Python package, but version ",
+      version, " is installed in the Python environment in use (",
+      reticulate::py_exe(), "). Install a supported version with ",
+      "reticulate::py_install(\"rcrbounds>=", rcrpy_version_min, ",<",
+      rcrpy_version_max, "\")."
+    ))
+  }
+  rcrpy_state$checked <- TRUE
+  invisible(TRUE)
+}
+
+#' Install rcrbounds Python package (deprecated)
 #'
-#' `install_rcrpy()` is a utility function to install the rcrbounds
-#' Python package from the Python Package Index (PyPI). This function
-#' may need to be run once before using the rcrbounds R package.
-#' For most users, this function can be run once with the default
-#' arguments and then ignored.
+#' `install_rcrpy()` is deprecated and will be removed in a future version.
+#' The rcrbounds R package now asks reticulate to provide a Python
+#' environment with the rcrbounds Python package (see
+#' [reticulate::py_require()]), and reticulate does so automatically the
+#' first time it is needed, so most users do not need to install anything.
+#'
+#' If you manage your own Python environment, for example one selected with
+#' the `RETICULATE_PYTHON` environment variable or with
+#' [reticulate::use_virtualenv()], install the rcrbounds Python package into
+#' it with `reticulate::py_install("rcrbounds")`, which is what
+#' `install_rcrpy()` does.
 #'
 #' @inheritParams reticulate::py_install
-#' @param ... Additional arguments to be passed on to 
-#'            [reticulate::py_install()],
+#' @param ... Additional arguments to be passed on to
+#'            [reticulate::py_install()], such as `envname`.
 #' @returns `install_rcrpy()` returns whatever is returned by the
-#'           call to [reticulate::py_install], usually `NULL`.
-#' @seealso [rcr()] to estimate an RCR model,
-#'          [reticulate::py_install()] which this function wraps.
+#'           call to [reticulate::py_install()], usually `NULL`.
+#' @seealso [reticulate::py_install()], which replaces this function.
+#' @keywords internal
 #' @export
-install_rcrpy <- function(pip=TRUE,
+install_rcrpy <- function(pip = TRUE,
                           ...) {
+  .Deprecated(
+    msg = paste(
+      "install_rcrpy() is deprecated and will be removed in a future version.",
+      "rcrbounds now sets up its Python requirements automatically. To install",
+      "rcrbounds into a Python environment you manage yourself, use",
+      "reticulate::py_install(\"rcrbounds\")."
+    ),
+    package = "rcrbounds"
+  )
   reticulate::py_install("rcrbounds",
     pip = pip,
     ...
@@ -39,13 +93,15 @@ install_rcrpy <- function(pip=TRUE,
 
 #' Estimate an RCR model
 #'
-#' `rcr()` estimates the linear casual effect of a scalar explanatory
+#' `rcr()` estimates the linear causal effect of a scalar explanatory
 #' variable on a scalar outcome, under a relative correlation restriction
 #' of the form described in Krauth (2016).
 #'
-#' Most of the calculations are done in an external Python function which
-#' is called by `rcr()`. You may need to call the [install_rcrpy()] function
-#' to install the package the first time you wish to use this function.
+#' Most of the calculations are done by the rcrbounds Python package, which
+#' is called by `rcr()`. The first time you use `rcr()`, reticulate may take
+#' a moment to set up a Python environment with that package. If you prefer
+#' to manage your own Python environment, install the package into it with
+#' `reticulate::py_install("rcrbounds")`.
 #'
 #' The `formula` argument should be in the form
 #' `outcome ~ treatment | c1 + c2 + c3`,
@@ -64,14 +120,15 @@ install_rcrpy <- function(pip=TRUE,
 #'        from which `rcr` is called.
 #' @param rc_range An optional numeric vector of length two indicating
 #'        the assumed range for the relative correlation parameter
-#'        lambda.`-Inf` is allowed for the lower bound, and `Inf` is
+#'        lambda. `-Inf` is allowed for the lower bound, and `Inf` is
 #'        allowed for the upper bound.
 #' @param subset An optional vector specifying a subset of observations
 #'        to be used in the fitting process.
 #' @param weights An optional vector of weights to be used in the fitting
 #'        process.
 #' @param cluster An optional vector defining groups for cluster-robust
-#'        covariance matrix estimation.
+#'        covariance matrix estimation. Like `weights`, it is looked up
+#'        first in `data`, and is subject to `subset` and `na.action`.
 #' @param na.action An optional function which indicates what should happen when
 #'        the data contain `NA`s. The default is set by the `na.action` setting
 #'        of options, and is `na.fail` if that is unset. The ‘factory-fresh’
@@ -90,19 +147,25 @@ install_rcrpy <- function(pip=TRUE,
 #'   \item{`coefficients`}{a named vector of coefficients}
 #'   \item{`cov.unscaled`}{the estimated covariance matrix for `coefficients`}
 #'   \item{`na.action`}{(where relevant) information returned by model.frame on
-#'     the special handling of NAs..}
+#'     the special handling of NAs.}
 #'   \item{`xlevels`}{(where relevant) a record of the levels of the factors
-#'     used in fitting..}
+#'     used in fitting.}
 #'   \item{`call`}{the matched call.}
 #'   \item{`terms`}{the terms object used.}
 #'   \item{`model`}{if requested (the default), the model frame used.}
 #'   \item{`weights`}{(where relevant) the specified weights.}
 #'   \item{`cluster`}{(where relevant) the specified cluster identifier.}
+#'   \item{`nobs`}{the number of observations used (with positive weight,
+#'     if there are weights).}
+#'   \item{`ngroups`}{(where relevant) the number of clusters.}
+#'   \item{`rc_range`}{the assumed range for the relative correlation
+#'     parameter.}
 #'   \item{`pyobj`}{if requested (the default), a pointer to the Python object
 #'          returned by [rcr_fit()]. }
 #' }
 #' @seealso [rcr_fit()] the lower-level model fitting command,
 #'          [coefficients()] to retrieve coefficient estimates,
+#'          [nobs.rcr()] to retrieve the number of observations,
 #'          [vcov.rcr()] to retrieve the covariance matrix,
 #'          [summary.rcr()] to produce a table summarizing results,
 #'          [confint.rcr()] to produce confidence intervals,
@@ -111,6 +174,7 @@ install_rcrpy <- function(pip=TRUE,
 #' @references Krauth, B. V. (2016). "Bounding a linear causal effect using
 #'             relative correlation restrictions"
 #'             *Journal of Econometric Methods* 5(1): 117-141.
+#'             \doi{10.1515/jem-2013-0013}
 #' @examplesIf reticulate::py_module_available("rcrbounds")
 #' # A simple example with default options
 #' rcr(weight ~ Time | Diet, ChickWeight)
@@ -153,7 +217,8 @@ rcr <- function(formula,
   mt_z <- stats::delete.response(stats::terms(formula, data = data, rhs = 2))
   exog <- stats::model.matrix(mt_z, mf, contrasts)
   endog <- cbind(y, x)
-  if (NCOL(y) != 1){
+  # NCOL(NULL) is 1, so check for a missing outcome separately
+  if (is.null(y) || NCOL(y) != 1) {
     stop("Invalid RCR formula: need exactly one outcome variable")
   }
   if (NCOL(x) != 1){
@@ -163,6 +228,9 @@ rcr <- function(formula,
     stop("Invalid RCR formula: need at least one control variable")
   }
   weights <- stats::model.weights(mf)
+  # Take cluster from the model frame, so that it is looked up in data
+  # and has the same subset and missing-value handling as the other variables
+  cluster <- mf[["(cluster)"]]
   if (is.null(cluster)) {
     cov_type <- "nonrobust"
   } else {
@@ -196,6 +264,13 @@ rcr <- function(formula,
   }
   result$weights <- weights
   result$cluster <- cluster
+  # Observations with zero weight do not count, as in the Python package
+  used <- if (is.null(weights)) rep(TRUE, NROW(y)) else weights > 0
+  result$nobs <- sum(used)
+  if (!is.null(cluster)) {
+    result$ngroups <- length(unique(cluster[used]))
+  }
+  result$rc_range <- as.numeric(rc_range)
   class(result) <- c("rcr")
   result
 }
@@ -221,7 +296,7 @@ rcr <- function(formula,
 #' @param endog A matrix or `data.frame` representing the
 #'              endogenous (outcome and treatment) variables
 #'              in the model
-#' @param exog A matix or `data.frame` representing
+#' @param exog A matrix or `data.frame` representing
 #'              the exogenous (control) variables in the model.
 #'              Its first column must be an intercept.
 #' @param groupvar An optional cluster ID variable for
@@ -249,6 +324,7 @@ rcr_fit <- function(endog,
                     vceadj = 1.0,
                     citype = "conservative",
                     cilevel = 95) {
+  check_rcrpy_version()
   if (!is.null(weights)) {
     weights <- reticulate::np_array(weights)
   }
@@ -286,6 +362,26 @@ print.rcr <- function(x, ...) {
   )
   cat("\n")
   invisible(x)
+}
+
+#' Number of observations in an RCR model
+#'
+#' `nobs.rcr()` returns the number of observations used to estimate an
+#' RCR model. If the model has weights, observations with zero weight are
+#' not counted.
+#'
+#' @param object An object of class "`rcr`", usually the result of a call
+#'        to [rcr()].
+#' @param ... Additional arguments (not used).
+#' @returns `nobs.rcr()` returns the number of observations, an integer.
+#' @seealso [rcr()] to estimate the model
+#' @examplesIf reticulate::py_module_available("rcrbounds")
+#' result <- rcr(weight ~ Time | Diet, ChickWeight)
+#' nobs(result)
+#' @importFrom stats nobs
+#' @export
+nobs.rcr <- function(object, ...) {
+  object$nobs
 }
 
 #' Calculate covariance matrix for RCR coefficients
@@ -354,6 +450,7 @@ confint.rcr <- function(object,
                         level = 0.95,
                         citype = "conservative",
                         ...) {
+  check_ci_args(level, citype)
   cf <- object$coefficients
   ses <- sqrt(diag(object$cov.unscaled))
   pnames <- names(ses)
@@ -377,7 +474,7 @@ confint.rcr <- function(object,
     stop(msg)
   }
   fac <- stats::qnorm(a)
-  pct <- paste(format(100 * a, 3), " %")
+  pct <- paste(format(100 * a, trim = TRUE, scientific = FALSE, digits = 3), "%")
   ci <- array(NA_real_,
     dim = c(length(parm), 2L),
     dimnames = list(parm, pct)
@@ -407,17 +504,22 @@ confint.rcr <- function(object,
 #'        of a call to `summary.rcr`.
 #' @param ... Additional arguments (e.g., `digits`) to be
 #'        passed to `print()`
-#' @returns `summary.rcr()` returns an object of class "`rcr.summary`", which
+#' @returns `summary.rcr()` returns an object of class "`summary.rcr`", which
 #' is a list containing the following components:
 #' \describe{
 #'   \item{`call`}{the matched call.}
 #'   \item{`terms`}{the terms object used.}
 #'   \item{`coefficients`}{a matrix of coefficient estimates, standard errors,
-#'         t-statistics and p-values}
+#'         z-statistics and p-values}
 #'   \item{`cov.unscaled`}{the estimated covariance matrix for `coefficients`}
 #'   \item{`effect_ci`}{the confidence interval for the causal effect}
 #'   \item{`citype`}{the confidence interval type used for `effect_ci`}
 #'   \item{`level`}{the confidence level used for `effect_ci`}
+#'   \item{`nobs`}{the number of observations used}
+#'   \item{`ngroups`}{(where relevant) the number of clusters}
+#'   \item{`rc_range`}{the assumed range for the relative correlation
+#'     parameter}
+#'   \item{`weighted`}{`TRUE` if the model was estimated with weights}
 #' }
 #' `print.summary.rcr()` returns its own `x` argument invisibly.
 #' @seealso [rcr()] to estimate the model,
@@ -445,8 +547,8 @@ summary.rcr <- function(object,
   colnames(result$coefficients) <- c(
     "Estimate",
     "Std. Error",
-    "t value",
-    "Pr(>|t|)"
+    "z value",
+    "Pr(>|z|)"
   )
   result$cov.unscaled <- object$cov.unscaled
   result$effect_ci <- confint.rcr(object,
@@ -456,6 +558,10 @@ summary.rcr <- function(object,
   )
   result$citype <- citype
   result$level <- level
+  result$nobs <- object$nobs
+  result$ngroups <- object$ngroups
+  result$rc_range <- object$rc_range
+  result$weighted <- !is.null(object$weights)
   class(result) <- "summary.rcr"
   result
 }
@@ -473,12 +579,47 @@ print.summary.rcr <- function(x, ...) {
     "confidence interval:\n"
   )
   print(x$effect_ci, ...)
+  # Results saved by earlier versions of the package lack these components
+  if (!is.null(x$nobs)) {
+    cat("\nNumber of observations:", x$nobs)
+    if (isTRUE(x$weighted)) {
+      cat(" (weighted)")
+    }
+    cat("\n")
+  }
+  if (!is.null(x$rc_range)) {
+    cat(
+      "Assumed range of rc (lambda): [",
+      format(x$rc_range[1]), ", ", format(x$rc_range[2]), "]\n",
+      sep = ""
+    )
+  }
+  if (!is.null(x$ngroups)) {
+    cat("Cluster-robust standard errors,", x$ngroups, "clusters\n")
+  }
   invisible(x)
+}
+
+check_ci_args <- function(level, citype) {
+  if (!is.numeric(level) || length(level) != 1 || !is.finite(level) ||
+    level <= 0 || level >= 1) {
+    stop("level must be a single number between 0 and 1, e.g. 0.95")
+  }
+  citypes <- c("conservative", "upper", "lower", "Imbens-Manski")
+  if (!is.character(citype) || length(citype) != 1 ||
+    !(citype %in% citypes)) {
+    stop(paste(
+      "invalid citype", citype[1], "- must be one of",
+      paste0("\"", citypes, "\"", collapse = ", ")
+    ))
+  }
+  invisible(NULL)
 }
 
 effect_ci <- function(object,
                       citype = "conservative",
                       level = 0.95) {
+  check_ci_args(level, citype)
   cf <- object$coefficients[4:5]
   vcf <- object$cov.unscaled[4:5, 4:5]
   ses <- sqrt(diag(vcf))
@@ -603,7 +744,7 @@ effect_test <- function(object, h0 = 0.0) {
 #' @param col A vector of colors to be used for the model elements.  `col[1]`
 #'            will be the color of the `lambda(beta_x)` function, `col[2]` will
 #'            be the color of the vertical line depicting `effectInf`, and
-#'            `col[3]`will be the color of the horizontal line depicting
+#'            `col[3]` will be the color of the horizontal line depicting
 #'            `rcInf`. If fewer than 3 colors are provided, `plot.rcr` will
 #'            cycle through the provided colors. Colors can be provided as
 #'            simple names, or in any other form described in the "Color
@@ -611,7 +752,7 @@ effect_test <- function(object, h0 = 0.0) {
 #' @param lty A vector of line types to be used for the model elements. `lty[1]`
 #'            will be the type of the `lambda(beta_x)` function, `lty[2]` will
 #'            be the type of the vertical line depicting `effectInf`, and
-#'            `lty[3]`will be the type of the horizontal line depicting `rcInf`.
+#'            `lty[3]` will be the type of the horizontal line depicting `rcInf`.
 #'            If fewer than 3 line types are provided, `plot.rcr` will cycle
 #'            through the provided line types. Line types can be provided as
 #'            simple names, or in any other form described in the "Line Type

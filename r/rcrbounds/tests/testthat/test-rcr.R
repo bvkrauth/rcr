@@ -1,7 +1,25 @@
+# Most tests need the rcrbounds Python module, and are skipped if it
+# cannot be loaded (as on CRAN). Set RCRBOUNDS_REQUIRE_PYTHON=true (as CI
+# does) to make them fail instead, so that a broken Python setup cannot
+# pass unnoticed.
 skip_if_no_rcrpy <- function() {
   have_rcrpy <- reticulate::py_module_available("rcrbounds")
-  if (!have_rcrpy)
+  if (!have_rcrpy) {
+    if (isTRUE(as.logical(Sys.getenv("RCRBOUNDS_REQUIRE_PYTHON")))) {
+      stop("rcrbounds Python module not available for testing")
+    }
     testthat::skip("rcrbounds Python module not available for testing")
+  }
+}
+# The PNG snapshots depend on the platform's fonts and graphics device,
+# so they are compared only on the developer's machine. On CI the plots
+# are still drawn, which checks that plot() runs without error.
+expect_plot_snapshot <- function(path, name) {
+  if (isTRUE(as.logical(Sys.getenv("CI")))) {
+    expect_true(file.exists(path))
+  } else {
+    expect_snapshot_file(path, name = name)
+  }
 }
 save_png <- function(code, width = 400, height = 400) {
   path <- tempfile(fileext = ".png")
@@ -11,11 +29,41 @@ save_png <- function(code, width = 400, height = 400) {
   path
 }
 
-path <- save_png(plot(1:5))
-path
+test_that("install_rcrpy is deprecated and calls py_install", {
+  args <- NULL
+  local_mocked_bindings(
+    py_install = function(...) {
+      args <<- list(...)
+      invisible(NULL)
+    },
+    .package = "reticulate"
+  )
+  expect_warning(
+    install_rcrpy(envname = "myenv"),
+    regexp = "deprecated"
+  )
+  expect_equal(args, list("rcrbounds", pip = TRUE, envname = "myenv"))
+})
 
-test_that("install_rcrpy produces expected results", {
-  skip("not yet tested")
+test_that("check_rcrpy_version accepts supported versions only", {
+  local_mocked_bindings(
+    import = function(module, ...) {
+      list(version = function(name) mock_version)
+    },
+    .package = "reticulate"
+  )
+  local_mocked_bindings(py_exe = function() "python", .package = "reticulate")
+  old_checked <- rcrbounds:::rcrpy_state$checked
+  for (mock_version in c(rcrbounds:::rcrpy_version_min, "3.99.0")) {
+    assign("checked", FALSE, envir = rcrbounds:::rcrpy_state)
+    expect_true(rcrbounds:::check_rcrpy_version())
+  }
+  for (mock_version in c("2.0.0", "3.0.0", rcrbounds:::rcrpy_version_max)) {
+    assign("checked", FALSE, envir = rcrbounds:::rcrpy_state)
+    expect_error(rcrbounds:::check_rcrpy_version(),
+                 regexp = "rcrbounds Python package")
+  }
+  assign("checked", old_checked, envir = rcrbounds:::rcrpy_state)
 })
 
 test_that("rcr works with default options", {
@@ -311,6 +359,61 @@ test_that("rcr works with cluster option", {
   )
 })
 
+test_that("rcr finds cluster variable in data", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  result1 <- rcr(f1, testdata, cluster = testdata$TCHID)
+  result2 <- rcr(f1, testdata, cluster = TCHID)
+  expect_equal(coef(result2), coef(result1))
+  expect_equal(vcov(result2), vcov(result1))
+})
+
+test_that("rcr subsets cluster variable with the data", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  keep <- testdata$Free_Lunch > 0
+  result1 <- rcr(f1, testdata[keep, ], cluster = TCHID)
+  result2 <- rcr(f1, testdata, cluster = TCHID, subset = Free_Lunch > 0)
+  expect_equal(coef(result2), coef(result1))
+  expect_equal(vcov(result2), vcov(result1))
+  expect_equal(result2$cluster, testdata$TCHID[keep])
+  testdata$SAT[1:3] <- NA
+  result3 <- rcr(f1, testdata[-(1:3), ], cluster = TCHID)
+  result4 <- rcr(f1, testdata, cluster = TCHID, na.action = na.omit)
+  expect_equal(coef(result4), coef(result3))
+  expect_equal(vcov(result4), vcov(result3))
+})
+
+test_that("rcr stores nobs, ngroups and rc_range", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  result1 <- rcr(f1, testdata)
+  expect_equal(nobs(result1), nrow(testdata))
+  expect_null(result1$ngroups)
+  expect_equal(result1$rc_range, c(0, 1))
+  # subset and missing values reduce nobs; zero weights do not count
+  testdata$SAT[1:3] <- NA
+  wt <- rep(1, nrow(testdata))
+  wt[4:10] <- 0
+  result2 <- rcr(f1, testdata,
+    weights = wt, cluster = TCHID,
+    subset = Free_Lunch > 0, rc_range = c(-Inf, 2), na.action = na.omit
+  )
+  used <- !is.na(testdata$SAT) & testdata$Free_Lunch > 0 & wt > 0
+  expect_equal(nobs(result2), sum(used))
+  expect_equal(result2$ngroups, length(unique(testdata$TCHID[used])))
+  expect_equal(result2$rc_range, c(-Inf, 2))
+})
+
 test_that("rcr works with rc_range option", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))
@@ -454,7 +557,7 @@ test_that("confint method works with default options", {
   )
   expect_equal(
     colnames(result),
-    c("2.5  %", "97.5  %")
+    c("2.5 %", "97.5 %")
   )
   expect_equal(
     as.vector(result),
@@ -484,7 +587,7 @@ test_that("confint method works with parm option", {
   )
   expect_equal(
     colnames(result),
-    c("2.5  %", "97.5  %")
+    c("2.5 %", "97.5 %")
   )
   expect_equal(
     as.vector(result[1, ]),
@@ -521,7 +624,7 @@ test_that("confint method works with level option", {
   )
   expect_equal(
     colnames(result),
-    c("5  %", "95  %")
+    c("5 %", "95 %")
   )
   expect_equal(
     as.vector(result),
@@ -586,7 +689,7 @@ test_that("confint method works with citype upper", {
   )
 })
 
-test_that("confint method works with citype Imbens-Manksi", {
+test_that("confint method works with citype Imbens-Manski", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))
   f1 <- SAT ~ Small_Class | White_Asian + Girl +
@@ -641,6 +744,48 @@ test_that("effect_ci function works", {
 
 
 
+
+test_that("confint and summary reject invalid level", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, data = testdata)
+  for (bad in list(95, 0, 1, -0.1, NA_real_, c(0.9, 0.95), "0.95")) {
+    expect_error(confint(rcr1, level = bad), regexp = "level must be")
+    expect_error(summary(rcr1, level = bad), regexp = "level must be")
+  }
+  expect_error(summary(rcr1, citype = "nonexistent"),
+               regexp = "invalid citype nonexistent")
+})
+
+test_that("summary reports nobs, rc_range, weights and clusters", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, testdata,
+    weights = rep(1, nrow(testdata)), cluster = TCHID,
+    rc_range = c(-Inf, 2)
+  )
+  result <- summary(rcr1)
+  expect_equal(result$nobs, nrow(testdata))
+  expect_equal(result$ngroups, length(unique(testdata$TCHID)))
+  expect_equal(result$rc_range, c(-Inf, 2))
+  expect_true(result$weighted)
+  output <- capture.output(print(result))
+  expect_true(paste("Number of observations:", nrow(testdata), "(weighted)")
+              %in% output)
+  expect_true("Assumed range of rc (lambda): [-Inf, 2]" %in% output)
+  expect_true(paste("Cluster-robust standard errors,",
+                    length(unique(testdata$TCHID)), "clusters") %in% output)
+  # Results saved by earlier versions lack these components
+  rcr1$nobs <- rcr1$ngroups <- rcr1$rc_range <- NULL
+  output <- capture.output(print(summary(rcr1)))
+  expect_false(any(grepl("Number of observations", output)))
+})
 
 test_that("effect_test method works", {
   skip_if_no_rcrpy()
@@ -704,7 +849,7 @@ test_that("summary method works with default options", {
     colnames(result$coefficients),
     c(
       "Estimate", "Std. Error",
-      "t value", "Pr(>|t|)"
+      "z value", "Pr(>|z|)"
     )
   )
   expect_equal(
@@ -735,7 +880,7 @@ test_that("summary method works with default options", {
   )
   expect_equal(
     colnames(result$effect_ci),
-    c("2.5  %", "97.5  %")
+    c("2.5 %", "97.5 %")
   )
   expect_equal(
     as.vector(result$effect_ci),
@@ -806,7 +951,7 @@ test_that("print.summary.rcr works with default options", {
     "rcr(formula = f1, data = testdata)",            
     "",           
     "Coefficients:",
-    "          Estimate Std. Error t value Pr(>|t|)",
+    "          Estimate Std. Error z value Pr(>|z|)",
     "rcInf        12.31      2.098   5.867 4.44e-09",
     "effectInf     8.17     30.607   0.267 7.90e-01",
     "rc0          28.94    108.519   0.267 7.90e-01",
@@ -814,8 +959,11 @@ test_that("print.summary.rcr works with default options", {
     "effectH       5.20      0.656   7.924 2.30e-15",
     "---",
     "conservative confidence interval:",
-    "       2.5  % 97.5  %",
-    "effect   3.26    6.49"
+    "       2.5 % 97.5 %",
+    "effect  3.26   6.49",
+    "",
+    "Number of observations: 5839",
+    "Assumed range of rc (lambda): [0, 1]"
     )
   result <- capture.output(print(rcr1, digits = 3))
   expect_equal(
@@ -836,7 +984,7 @@ test_that("plot method works with default options", {
   )
   announce_snapshot_file(name = "plt.png")
   path <- save_png(plot(rcr1))
-  expect_snapshot_file(path, name = "plt.png")
+  expect_plot_snapshot(path, name = "plt.png")
 })
 
 
@@ -852,11 +1000,11 @@ test_that("plot method works with xlim and ylim options", {
   # Test 1: narrow xlim; rcInf and effectInf disappear
   announce_snapshot_file(name = "plt-xlim1.png")
   path <- save_png(plot(rcr1, xlim = c(5, 6)))
-  expect_snapshot_file(path, name = "plt-xlim1.png")
+  expect_plot_snapshot(path, name = "plt-xlim1.png")
   # Test 2: slightly narrower ylim
   announce_snapshot_file(name = "plt-ylim1.png")
   path <- save_png(plot(rcr1, ylim = c(-40, 100)))
-  expect_snapshot_file(path, name = "plt-ylim1.png")
+  expect_plot_snapshot(path, name = "plt-ylim1.png")
 })
 
 test_that("plot method works with col and lty options", {
@@ -871,11 +1019,11 @@ test_that("plot method works with col and lty options", {
   # Test 1: colors
   announce_snapshot_file(name = "plt-col1.png")
   path <- save_png(plot(rcr1, col = c("blue", "green", "red")))
-  expect_snapshot_file(path, name = "plt-col1.png")
+  expect_plot_snapshot(path, name = "plt-col1.png")
   # Test 2: line types
   announce_snapshot_file(name = "plt-lty1.png")
   path <- save_png(plot(rcr1, lty = c("dashed", "dotted", "solid")))
-  expect_snapshot_file(path, name = "plt-lty1.png")
+  expect_plot_snapshot(path, name = "plt-lty1.png")
 })
 
 
@@ -896,7 +1044,7 @@ test_that("plot method works with label options", {
     main = "Main title",
     sub = "subtitle"
   ))
-  expect_snapshot_file(path, name = "plt-lab1.png")
+  expect_plot_snapshot(path, name = "plt-lab1.png")
 })
 
 

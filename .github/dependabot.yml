@@ -1,0 +1,16 @@
+# Dependabot opens a pull request when a GitHub Action used in
+# .github/workflows (checkout, setup-python, cache, ...) has a new version.
+# Old action versions eventually stop working on GitHub's runners.
+# Python dependencies are not managed here: rcrbounds sets only lower bounds,
+# and the monthly scheduled CI runs test the latest releases.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # One pull request for all action updates
+      actions:
+        patterns: ["*"]
+    target-branch: devel

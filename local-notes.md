@@ -149,7 +149,7 @@ push to the `devel` and `master` branches, and on request (the "Run workflow"
 button on the Actions tab). The tests are run on virtual machines, and include:
 
 1. Running the unit tests on virtual Windows, MacOS, and Linux machines running
-   Python 3.10, 3.12 and 3.15, plus one Linux job on Python 3.10 with the
+   Python 3.11, 3.12 and 3.15, plus one Linux job on Python 3.11 with the
    oldest dependency versions allowed by `python/pyproject.toml`.
    - The virtual environments start out "clean" and install all required
      dependencies, so they are cleaner tests than the local ones.

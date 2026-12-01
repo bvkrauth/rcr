@@ -2184,10 +2184,6 @@ def check_rc(rc_range):
         msg1 = "rc_range should have 2 elements"
         msg2 = f" and has {rc_range.shape[0]} element(s)."
         raise TypeError(msg1 + msg2)
-    if rc_range.shape[0] != 2:
-        msg1 = "rc_range should have 2 elements"
-        msg2 = f" and has {rc_range.shape[0]} element(s)."
-        raise TypeError(msg1 + msg2)
     if any(np.isnan(rc_range)):
         msg = "rc_range cannot be NaN."
         raise ValueError(msg)

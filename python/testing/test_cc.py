@@ -68,7 +68,9 @@ def test_rm_basic(sim):
     x1, x2, yvar, zvar = sim
     full_mv = raw_moments(x1, x1 + x2, x2, yvar, zvar)
     reduced_mv, positions = reduce_moments(full_mv, [2])
-    assert np.array_equal(reduced_mv, raw_moments(x1, x2, yvar, zvar))
+    # (approx because BLAS can round W'W differently for different W)
+    assert reduced_mv == pytest.approx(raw_moments(x1, x2, yvar, zvar),
+                                       rel=1e-12)
     assert np.array_equal(full_mv[positions], reduced_mv)
     # Every remaining position refers to the right element of E(WW')
     full = moment_matrix(full_mv)

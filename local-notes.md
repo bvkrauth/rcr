@@ -77,7 +77,7 @@ performed by following these steps:
 To lint locally:
 
 1. Execute (from the repo root):  
-   `pre-commit run --all-files`  
+   `pre-commit run --all-files --hook-stage manual`  
    to run all the lint checks that CI runs:
    - ruff, a fast linter that replaces flake8 (same rules; settings in
      `ruff.toml`). To lint a particular file, execute `ruff check rcrbounds.py`.
@@ -85,9 +85,13 @@ To lint locally:
      the files in place, so just stage the changes and commit again. To
      format by hand, execute `ruff format rcrbounds.py`.
    - a check that `stata/rcrbounds.py` is an exact copy of `python/rcrbounds.py`.
-   - pylint, a more extensive linter (settings in `python/.pylintrc`).
-2. After `pre-commit install`, these checks also run automatically on the
-   files changed in each commit, including commits made from GitHub Desktop.
+   - pylint, a more extensive linter (settings in `python/.pylintrc`). It is
+     slow, so it runs only with `--hook-stage manual`, not on each commit. To
+     run it alone, execute
+     `pre-commit run pylint --all-files --hook-stage manual`.
+2. After `pre-commit install`, these checks (except pylint) also run
+   automatically on the files changed in each commit, including commits made
+   from GitHub Desktop.
    pre-commit installs ruff and pylint (with rcrbounds' dependencies) in its
    own environments, so the first run takes a minute or two.
 

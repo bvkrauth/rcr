@@ -21,12 +21,15 @@ repos:
         files: rcrbounds\.py$
         pass_filenames: false
       - id: pylint
+        # Manual stage: skipped on commit (it is slow), but CI runs it with
+        # --hook-stage manual. Run it locally with
+        #   pre-commit run pylint --all-files --hook-stage manual
         # pre-commit installs pylint and rcrbounds' dependencies (needed to
         # check imports) in its own environment, so the hook works whether or
         # not your virtual environment is active (e.g. from GitHub Desktop).
-        # Keep these pins in step with python/pyproject.toml.
         name: pylint
         language: python
+        stages: [manual]
         entry: pylint --rcfile=python/.pylintrc --source-roots=python
         additional_dependencies:
           - pylint==4.1.5

@@ -27,4 +27,5 @@ jobs:
         path: ~/.cache/pre-commit
         key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
     - name: Run pre-commit hooks (ruff, Stata copy check, pylint)
-      run: pre-commit run --all-files --show-diff-on-failure
+      # --hook-stage manual also runs pylint, which is skipped on commit.
+      run: pre-commit run --all-files --hook-stage manual --show-diff-on-failure

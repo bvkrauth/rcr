@@ -57,7 +57,7 @@ cd python
 pip install --editable ".[test]" # editable install of rcrbounds, plus pytest and patsy
 python -m pytest                  # run the full test suite (settings in pyproject.toml)
 python -m pytest --cov            # same, with coverage; fails below the gate in pyproject.toml
-pre-commit run --all-files        # all lint checks, as CI runs them (see below)
+pre-commit run --all-files --hook-stage manual  # all lint checks, as CI runs them
 ruff check ..                     # lint only (settings in the repo's ruff.toml)
 ruff format ..                    # reformat code (line length 88, ruff's default style)
 pylint $(git ls-files '*.py')     # must be run from python/ so python/.pylintrc is used
@@ -67,7 +67,8 @@ Lint checks are defined in `.pre-commit-config.yaml` at the repo root: ruff (rep
 same rules: pycodestyle, pyflakes, complexity ≤ 10, line length 88), `ruff format` (code is
 formatted by the tool, not by hand), a check that `stata/rcrbounds.py` is identical to
 `python/rcrbounds.py`, and pylint. Run `pre-commit install` once to run them on
-every commit. pre-commit installs every hook's tools in its own environments, pylint
+every commit, except pylint, which is in the `manual` stage: it runs only with
+`--hook-stage manual` (as CI does). pre-commit installs every hook's tools in its own environments, pylint
 included, so the hooks also work from GUI clients such as GitHub Desktop.
 
 Packaging metadata is all in `python/pyproject.toml` (PEP 621); the version is read from

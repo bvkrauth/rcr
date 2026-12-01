@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        version: ["3.11", "3.12", "3.15"]
+        version: ["3.11", "3.13", "3.15"]
     runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v5
@@ -32,12 +32,12 @@ jobs:
     - name: Install package and test dependencies
       run: python -m pip install "./python[test]"
     - name: Test with pytest
-      if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.version == '3.12') }}
+      if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.version == '3.13') }}
       working-directory: python
       run: python -m pytest
     - name: Test with pytest and check coverage
       # Coverage is measured on one job only; the gate is in pyproject.toml
-      if: ${{ matrix.os == 'ubuntu-latest' && matrix.version == '3.12' }}
+      if: ${{ matrix.os == 'ubuntu-latest' && matrix.version == '3.13' }}
       working-directory: python
       run: |
         python -m pytest --cov --cov-report=term

@@ -390,6 +390,30 @@ test_that("rcr subsets cluster variable with the data", {
   expect_equal(vcov(result4), vcov(result3))
 })
 
+test_that("rcr stores nobs, ngroups and rc_range", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  result1 <- rcr(f1, testdata)
+  expect_equal(nobs(result1), nrow(testdata))
+  expect_null(result1$ngroups)
+  expect_equal(result1$rc_range, c(0, 1))
+  # subset and missing values reduce nobs; zero weights do not count
+  testdata$SAT[1:3] <- NA
+  wt <- rep(1, nrow(testdata))
+  wt[4:10] <- 0
+  result2 <- rcr(f1, testdata,
+    weights = wt, cluster = TCHID,
+    subset = Free_Lunch > 0, rc_range = c(-Inf, 2), na.action = na.omit
+  )
+  used <- !is.na(testdata$SAT) & testdata$Free_Lunch > 0 & wt > 0
+  expect_equal(nobs(result2), sum(used))
+  expect_equal(result2$ngroups, length(unique(testdata$TCHID[used])))
+  expect_equal(result2$rc_range, c(-Inf, 2))
+})
+
 test_that("rcr works with rc_range option", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

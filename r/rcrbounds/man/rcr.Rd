@@ -74,6 +74,11 @@ used in fitting.}
 \item{\code{model}}{if requested (the default), the model frame used.}
 \item{\code{weights}}{(where relevant) the specified weights.}
 \item{\code{cluster}}{(where relevant) the specified cluster identifier.}
+\item{\code{nobs}}{the number of observations used (with positive weight,
+if there are weights).}
+\item{\code{ngroups}}{(where relevant) the number of clusters.}
+\item{\code{rc_range}}{the assumed range for the relative correlation
+parameter.}
 \item{\code{pyobj}}{if requested (the default), a pointer to the Python object
 returned by \code{\link[=rcr_fit]{rcr_fit()}}. }
 }
@@ -114,6 +119,7 @@ relative correlation restrictions"
 \seealso{
 \code{\link[=rcr_fit]{rcr_fit()}} the lower-level model fitting command,
 \code{\link[=coefficients]{coefficients()}} to retrieve coefficient estimates,
+\code{\link[=nobs.rcr]{nobs.rcr()}} to retrieve the number of observations,
 \code{\link[=vcov.rcr]{vcov.rcr()}} to retrieve the covariance matrix,
 \code{\link[=summary.rcr]{summary.rcr()}} to produce a table summarizing results,
 \code{\link[=confint.rcr]{confint.rcr()}} to produce confidence intervals,

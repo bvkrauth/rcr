@@ -155,11 +155,17 @@ install_rcrpy <- function(pip = TRUE,
 #'   \item{`model`}{if requested (the default), the model frame used.}
 #'   \item{`weights`}{(where relevant) the specified weights.}
 #'   \item{`cluster`}{(where relevant) the specified cluster identifier.}
+#'   \item{`nobs`}{the number of observations used (with positive weight,
+#'     if there are weights).}
+#'   \item{`ngroups`}{(where relevant) the number of clusters.}
+#'   \item{`rc_range`}{the assumed range for the relative correlation
+#'     parameter.}
 #'   \item{`pyobj`}{if requested (the default), a pointer to the Python object
 #'          returned by [rcr_fit()]. }
 #' }
 #' @seealso [rcr_fit()] the lower-level model fitting command,
 #'          [coefficients()] to retrieve coefficient estimates,
+#'          [nobs.rcr()] to retrieve the number of observations,
 #'          [vcov.rcr()] to retrieve the covariance matrix,
 #'          [summary.rcr()] to produce a table summarizing results,
 #'          [confint.rcr()] to produce confidence intervals,
@@ -258,6 +264,13 @@ rcr <- function(formula,
   }
   result$weights <- weights
   result$cluster <- cluster
+  # Observations with zero weight do not count, as in the Python package
+  used <- if (is.null(weights)) rep(TRUE, NROW(y)) else weights > 0
+  result$nobs <- sum(used)
+  if (!is.null(cluster)) {
+    result$ngroups <- length(unique(cluster[used]))
+  }
+  result$rc_range <- as.numeric(rc_range)
   class(result) <- c("rcr")
   result
 }
@@ -349,6 +362,25 @@ print.rcr <- function(x, ...) {
   )
   cat("\n")
   invisible(x)
+}
+
+#' Number of observations in an RCR model
+#'
+#' `nobs.rcr()` returns the number of observations used to estimate an
+#' RCR model. If the model has weights, observations with zero weight are
+#' not counted.
+#'
+#' @param object An object of class "`rcr`", usually the result of a call
+#'        to [rcr()].
+#' @param ... Additional arguments (not used).
+#' @returns `nobs.rcr()` returns the number of observations, an integer.
+#' @seealso [rcr()] to estimate the model
+#' @examplesIf reticulate::py_module_available("rcrbounds")
+#' result <- rcr(weight ~ Time | Diet, ChickWeight)
+#' nobs(result)
+#' @export
+nobs.rcr <- function(object, ...) {
+  object$nobs
 }
 
 #' Calculate covariance matrix for RCR coefficients

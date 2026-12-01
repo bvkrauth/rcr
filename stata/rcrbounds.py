@@ -40,6 +40,7 @@ from datetime import datetime
 import numpy as np
 from numpy.linalg import inv
 import pandas as pd
+import scipy.optimize
 import scipy.stats
 try:
     import statsmodels.iolib as si
@@ -1222,19 +1223,13 @@ def estimate_effect_segments(moment_vector):
     # do j=1,size(localmin)
     for j in range(1, len(localmin)):
         if localmin[j-1].item():
-            effectvec[j-1] = brent(effectvec.item(j-2),
-                                   effectvec.item(j-1),
-                                   effectvec.item(j),
-                                   scalar_rcfast,
-                                   1.0e-10,
-                                   simplify_moments(moment_vector))
+            effectvec[j-1] = refine_optimum(scalar_rcfast,
+                                            effectvec[j-2:j+1],
+                                            simplified_moments)
         elif localmax[j-1].item():
-            effectvec[j-1] = brent(effectvec.item(j-2),
-                                   effectvec.item(j-1),
-                                   effectvec.item(j),
-                                   negative_rcfast,
-                                   1.0e-10,
-                                   simplify_moments(moment_vector))
+            effectvec[j-1] = refine_optimum(negative_rcfast,
+                                            effectvec[j-2:j+1],
+                                            simplified_moments)
     # Now we are ready to create effect_SEGMENTS.
     if np.isfinite(effect_inf) and 0 < i < imax:
         # effect_SEGMENTS contains the two limits (-Inf,+Inf), the pair of
@@ -1360,6 +1355,9 @@ def estimate_effect(moment_vector,
     # k is the number of actual important effect values in IMPORTANT_effectS
     important_effects = np.array([])
     k = 1
+    # Roots of rc(effect) = rc_range are found to (close to) machine
+    # precision, with an absolute floor scaled to the size of effect
+    root_xtol = 4.0 * sys.float_info.epsilon * effect_scale(moment_vector)
     # Go piece by piece through effect_segments
     for i in range(1, len(effect_segments)):
         # Get the next pair of effects.  This represents a range of effects to
@@ -1381,13 +1379,14 @@ def estimate_effect(moment_vector,
                     # If so, find effect such that rc(effect)-rc(j)=0
                     # and put it inour list of IMPORTANT_effectS.  Of course,
                     # we can't quite find the exact effect.
-                    tmp = zbrent(rc_minus_rc,
-                                 current_effect_range[0],
-                                 current_effect_range[1],
-                                 1.0e-200,
-                                 np.insert(simplified_moments,
-                                           0,
-                                           rc_range[j-1]))
+                    tmp = find_root(rc_minus_rc,
+                                    current_effect_range,
+                                    np.insert(simplified_moments,
+                                              0,
+                                              rc_range[j-1]),
+                                    xtol=root_xtol)
+                    if np.isnan(tmp):
+                        continue
                     important_effects = np.append(important_effects, tmp)
                     k = k + 1
     # Add effect_SEGMENTS to the list of IMPORTANT_effectS
@@ -2079,158 +2078,48 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
 # Standard numerical algorithms
 
 
-# pylint: disable=too-many-positional-arguments
-def brent(ax, bx, cx, func, tol, xopt):
-    """Maximizes by Brent algorithm."""
-    # pylint: disable=too-many-arguments,too-many-locals
-    # pylint: disable=too-many-branches,too-many-statements
-    # pylint: disable=invalid-name
-    itmax = 1000
-    cgold = 0.3819660
-    zeps = 1.0e-3 * sys.float_info.epsilon
-    a = min(ax, cx)
-    b = max(ax, cx)
-    v = bx
-    w = v
-    x = v
-    e = 0.0
-    fx = func(x, xopt)
-    fv = fx
-    fw = fx
-    # NOTE: I've added the extraneous line below so that code-checking
-    # tools do not flag the "e = d" statement below as referencing
-    # a nonexistent variable. In practice, this statement will never
-    # be reached in the first loop iteration, after which point d will be
-    # defined.
-    d = e
-    for i in range(1, itmax + 1):
-        xm = 0.5 * (a + b)
-        tol1 = tol * abs(x) + zeps
-        tol2 = 2.0 * tol1
-        if abs(x - xm) <= (tol2 - 0.5 * (b - a)):
-            brent_solution = x
-            break
-        if abs(e) > tol1:
-            r = (x - w) * (fx - fv)
-            q = (x - v) * (fx - fw)
-            p = (x - v) * q - (x - w) * r
-            q = 2.0 * (q - r)
-            if q > 0.0:
-                p = -p
-            q = abs(q)
-            etemp = e
-            e = d     # See NOTE above
-            if (abs(p) >= abs(0.5 * q * etemp)) or \
-               (p <= q * (a - x)) or \
-               (p >= q * (b - x)):
-                e = (a - x) if (x >= xm) else (b - x)
-                d = cgold * e
-            else:
-                d = p / q
-                u = x + d
-                if (u - a < tol2) or (b - u < tol2):
-                    d = tol1 * np.sign(xm - x)
-        else:
-            e = (a - x) if (x >= xm) else (b - x)
-            d = cgold * e
-        u = (x + d) if (abs(d) >= tol1) else (x + tol1 * np.sign(d))
-        fu = func(u, xopt)
-        if fu <= fx:
-            if u >= x:
-                a = x
-            else:
-                b = x
-            v = w
-            w = x
-            x = u
-            fv = fw
-            fw = fx
-            fx = fu
-        else:
-            if u < x:
-                a = u
-            else:
-                b = u
-            if (fu <= fw) or (w == x):
-                v = w
-                fv = fw
-                w = u
-                fw = fu
-            elif (fu <= fv) or (v == x) or (v == w):
-                v = u
-                fv = fu
-    if i == itmax:
-        brent_solution = x
-        write_to_logfile("Brent exceeded maximum iterations.\n")
-    return brent_solution
+def refine_optimum(func, bracket, xopt, xtol=1.0e-10):
+    """Finds a local minimum of func(x, xopt) within a bracket.
+
+    bracket is (a, b, c) with a < b < c and func(b) below func(a) and
+    func(c). Uses Brent's method from scipy.optimize.minimize_scalar, to
+    a relative tolerance of xtol. If the search fails, warns and returns
+    b.
+    """
+    bracket = tuple(float(x) for x in bracket)
+    try:
+        result = scipy.optimize.minimize_scalar(func,
+                                                bracket=bracket,
+                                                args=(xopt,),
+                                                method="brent",
+                                                options={"xtol": xtol,
+                                                         "maxiter": 1000})
+    except (ValueError, RuntimeError) as err:
+        warn(f"Could not refine local optimum of rc(effect): {err}")
+        return bracket[1]
+    if not result.success or not bracket[0] <= result.x <= bracket[2]:
+        warn("Could not refine local optimum of rc(effect).")
+        return bracket[1]
+    return result.x
 
 
-def zbrent(func, x1, x2, tol, xopt):
-    """Finds a root using the Brent algorithm."""
-    # pylint: disable=too-many-arguments,too-many-locals
-    # pylint: disable=too-many-branches,too-many-statements
-    # pylint: disable=consider-swap-variables
-    # pylint: disable=invalid-name
-    itmax = 1000
-    eps = sys.float_info.epsilon   # in fortran was epsilon(x1)
-    a = x1
-    b = x2
-    fa = func(a, xopt)
-    fb = func(b, xopt)
-    if (((fa > 0.0) and (fb > 0.0)) or ((fa < 0.0) and (fb < 0.0))):
-        write_to_logfile("Error in zbrent: Root is not bracketed")
-        # call die("root must be bracketed for zbrent") # UPDATE
-    c = b
-    fc = fb
-    for i in range(1, itmax + 1):
-        if (((fb > 0.0) and (fc > 0.0)) or ((fb < 0.0) and (fc < 0.0))):
-            c = a
-            fc = fa
-            d = b - a
-            e = d
-        if abs(fc) < abs(fb):
-            a = b
-            b = c
-            c = a
-            fa = fb
-            fb = fc
-            fc = fa
-        # check for convergence
-        tol1 = 2.0 * eps * abs(b) + 0.5 * tol
-        xm = 0.5 * (c - b)
-        if (abs(xm) <= tol1) or (fb == 0.0):
-            zbrent_solution = b
-            break
-        if (abs(e) >= tol1) and (abs(fa) > abs(fb)):
-            s = fb / fa
-            if a == c:
-                p = 2.0 * xm * s
-                q = 1.0 - s
-            else:
-                q = fa / fc
-                r = fb / fc
-                p = s * (2.0 * xm * q * (q - r) - (b - a) * (r - 1.0))
-                q = (q - 1.0) * (r - 1.0) * (s - 1.0)
-            if p > 0.0:
-                q = -q
-            p = abs(p)
-            if 2.0 * p < min(3.0 * xm * q - abs(tol1 * q), abs(e * q)):
-                e = d
-                d = p / q
-            else:
-                d = xm
-                e = d
-        else:
-            d = xm
-            e = d
-        a = b
-        fa = fb
-        b = (b + d) if (abs(d) > tol1) else (b + tol1 * np.sign(xm))
-        fb = func(b, xopt)
-    if i == itmax:
-        zbrent_solution = b
-        write_to_logfile("zbrent: exceeded maximum iterations")
-    return zbrent_solution
+def find_root(func, bracket, xopt, xtol):
+    """Finds a root of func(x, xopt) between bracket[0] and bracket[1].
+
+    Uses Brent's method from scipy.optimize.brentq, to (close to) machine
+    precision with an absolute tolerance of xtol. Warns and returns NaN
+    if the root is not bracketed or the search fails.
+    """
+    try:
+        return scipy.optimize.brentq(lambda x: func(x, xopt).item(),
+                                     bracket[0],
+                                     bracket[1],
+                                     xtol=xtol,
+                                     rtol=4.0 * sys.float_info.epsilon,
+                                     maxiter=1000)
+    except (ValueError, RuntimeError) as err:
+        warn(f"Could not find root of rc(effect) = rc: {err}")
+        return np.nan
 
 
 def geop(first, factor, nobs):

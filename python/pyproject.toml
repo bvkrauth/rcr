@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "rcrbounds"
 dynamic = ["version"]
 description = "RCR bounds (Krauth 2016)"
 readme = "readme.md"
-license = {text = "MIT"}
+license = "MIT"
 authors = [{name = "Brian Krauth", email = "bkrauth@sfu.ca"}]
 requires-python = ">=3.10"
 # Lower bounds are tested by the "oldest" job in

@@ -8,6 +8,7 @@ argument "all".  For example, in iPython this would be:
 %run rcr_example all
 
 """
+
 # pylint: disable=no-member
 # Built in modules
 import sys
@@ -17,6 +18,7 @@ import numpy as np
 import pandas as pd
 import patsy
 import statsmodels.api as sm
+
 try:
     import matplotlib.pyplot as plt
 except ImportError:
@@ -44,9 +46,11 @@ wt = np.mod(clust, 2)
 # STEP 1: Construct the matrices of outcome and explanatory variables.
 # I am using patsy to build them from a formula, or you can just
 # build them with numpy or pandas
-BASIC_FORMULA = ('SAT ~ Small_Class + White_Asian+  Girl ' +
-                 ' + Free_Lunch + White_Teacher + Teacher_Experience' +
-                 ' + Masters_Degree')
+BASIC_FORMULA = (
+    "SAT ~ Small_Class + White_Asian+  Girl "
+    + " + Free_Lunch + White_Teacher + Teacher_Experience"
+    + " + Masters_Degree"
+)
 ols_endog, ols_exog = patsy.dmatrices(BASIC_FORMULA, dat)
 # STEP 2: Construct the OLS model. The statsmodels.OLS class is a class
 # defining an OLS regression model. It takes two main arguments:
@@ -60,9 +64,7 @@ ols_results = ols_model.fit()
 # STEP 4: Display results. The RegressionResults object has a summary()
 # method which can be used to display a table summarizing the results.
 ols_summary = ols_results.summary()
-print("sm.OLS(ols_endog, ols_exog).fit().summary(): \n \n",
-      ols_summary,
-      "\n\n")
+print("sm.OLS(ols_endog, ols_exog).fit().summary(): \n \n", ols_summary, "\n\n")
 
 
 # RCR example - basics
@@ -77,8 +79,10 @@ print("sm.OLS(ols_endog, ols_exog).fit().summary(): \n \n",
 # to construct them from a formula, or use numpy/pandas to
 # construct the arrays.
 #
-RCR_FORMULA = ('SAT + Small_Class ~ White_Asian+  Girl + Free_Lunch' +
-               '+ White_Teacher + Teacher_Experience + Masters_Degree')
+RCR_FORMULA = (
+    "SAT + Small_Class ~ White_Asian+  Girl + Free_Lunch"
+    + "+ White_Teacher + Teacher_Experience + Masters_Degree"
+)
 endog, exog = patsy.dmatrices(RCR_FORMULA, dat)
 # STEP 2: Construct the RCR model using the RCR command.  It has
 # two required arguments (endog and exog).  Optional arguments are
@@ -90,10 +94,12 @@ rcr_results = rcr_model.fit()
 # STEP 4: Print a summary table using the RCRResult object's summary()
 # method.
 rcr_summary = rcr_results.summary()
-print("Basic RCR bounds example\n",
-      "  RCR(endog, exog).fit().summary():\n\n",
-      rcr_summary,
-      "\n\n")
+print(
+    "Basic RCR bounds example\n",
+    "  RCR(endog, exog).fit().summary():\n\n",
+    rcr_summary,
+    "\n\n",
+)
 
 # Model specification options
 if SHOW_ALL:
@@ -104,10 +110,12 @@ if SHOW_ALL:
     # with the rc_range optional argument:
     #
     rc_example = RCR(endog, exog, rc_range=(-1.0, 1.0)).fit().summary()
-    print("rc_range example\n",
-          "  RCR(endog, exog, rc_range=(-1.0, 1.0)).fit().summary()\n\n",
-          rc_example,
-          "\n\n")
+    print(
+        "rc_range example\n",
+        "  RCR(endog, exog, rc_range=(-1.0, 1.0)).fit().summary()\n\n",
+        rc_example,
+        "\n\n",
+    )
     #
     # weights:
     #
@@ -115,10 +123,12 @@ if SHOW_ALL:
     # can provide observation weights using the weights argument.
     #
     weights_example = RCR(endog, exog, weights=wt).fit().summary()
-    print("weights example\n\n",
-          "  RCR(endog, exog, weights=wt).fit().summary()\n\n",
-          weights_example,
-          "\n\n")
+    print(
+        "weights example\n\n",
+        "  RCR(endog, exog, weights=wt).fit().summary()\n\n",
+        weights_example,
+        "\n\n",
+    )
     #
     # clustering:
     #
@@ -126,15 +136,17 @@ if SHOW_ALL:
     # assumption. You can request cluster-robust standard errors
     # providing the clustering variable with groupvar:
     #
-    cluster_example = RCR(endog, exog,
-                          cov_type="cluster",
-                          groupvar=clust).fit().summary()
-    print("clustering example\n\n",
-          "  RCR(endog, exog,\n",
-          '      cov_type="cluster",\n',
-          "      groupvar=clust).fit().summary()\n\n",
-          cluster_example,
-          "\n\n")
+    cluster_example = (
+        RCR(endog, exog, cov_type="cluster", groupvar=clust).fit().summary()
+    )
+    print(
+        "clustering example\n\n",
+        "  RCR(endog, exog,\n",
+        '      cov_type="cluster",\n',
+        "      groupvar=clust).fit().summary()\n\n",
+        cluster_example,
+        "\n\n",
+    )
 
 # Model fit/estimation options
 if SHOW_ALL:
@@ -145,15 +157,17 @@ if SHOW_ALL:
     # groupvar has been provided.  You can override this setting by
     # by setting cov_type to "nonrobust"
     #
-    cov_type_example = RCR(endog, exog,
-                           cov_type="nonrobust",
-                           groupvar=clust).fit().summary()
-    print("cov_type example\n\n",
-          "  RCR(endog, exog,\n",
-          '      cov_type="nonrobust",\n',
-          "      groupvar=clust).fit().summary()\n\n",
-          cluster_example,
-          "\n\n")
+    cov_type_example = (
+        RCR(endog, exog, cov_type="nonrobust", groupvar=clust).fit().summary()
+    )
+    print(
+        "cov_type example\n\n",
+        "  RCR(endog, exog,\n",
+        '      cov_type="nonrobust",\n',
+        "      groupvar=clust).fit().summary()\n\n",
+        cluster_example,
+        "\n\n",
+    )
     #
     # vceadj
     #
@@ -165,13 +179,14 @@ if SHOW_ALL:
     # standard OLS DOF correction of n/(n-K):
     #
     (n, k) = exog.shape
-    vceadj_example = RCR(endog, exog,
-                         vceadj=n/(n - k)).fit().summary()
-    print("vceadj example\n\n",
-          "  RCR(endog, exog,\n",
-          "      vceadj=n/(n - k)).fit().summary()\n\n",
-          vceadj_example,
-          "\n\n")
+    vceadj_example = RCR(endog, exog, vceadj=n / (n - k)).fit().summary()
+    print(
+        "vceadj example\n\n",
+        "  RCR(endog, exog,\n",
+        "      vceadj=n/(n - k)).fit().summary()\n\n",
+        vceadj_example,
+        "\n\n",
+    )
     #
     # cilevel
     #
@@ -179,10 +194,12 @@ if SHOW_ALL:
     # with the cilevel option
     #
     cilevel_example = RCR(endog, exog, cilevel=90).fit().summary()
-    print("cilevel example\n\n",
-          "  RCR(endog, exog, cilevel=90).fit().summary()\n\n",
-          cilevel_example,
-          "\n\n")
+    print(
+        "cilevel example\n\n",
+        "  RCR(endog, exog, cilevel=90).fit().summary()\n\n",
+        cilevel_example,
+        "\n\n",
+    )
     #
     # citype
     #
@@ -193,10 +210,12 @@ if SHOW_ALL:
     # of the identified set.  You can also produce one-tailed confidence
     # intervals with citype="lower" or citype="upper"
     citype_example = RCR(endog, exog).fit().summary(citype="Imbens-Manski")
-    print("citype example\n\n",
-          '  RCR(endog, exog).fit().summary(citype="Imbens-Manski")\n\n',
-          citype_example,
-          "\n\n")
+    print(
+        "citype example\n\n",
+        '  RCR(endog, exog).fit().summary(citype="Imbens-Manski")\n\n',
+        citype_example,
+        "\n\n",
+    )
 
 # Postestimation options
 if SHOW_ALL:
@@ -205,43 +224,56 @@ if SHOW_ALL:
     #
     # The RCRResult object includes various properties you can view directly
     #
-    print("nobs is the number of observations:\n",
-          rcr_results.model.nobs)
-    print("params is the vector of parameter estimates:\n",
-          rcr_results.params)
-    print("param_names is the parameter names:\n",
-          rcr_results.param_names)
-    print("cov_params is the estimated covariance matrix:\n",
-          rcr_results.cov_params)
-    print("The results object also includes the original model object:",
-          rcr_results.model,
-          "\nwhich you can use to re-fit the model with other settings:\n\n",
-          rcr_results.model.fit(rc_range=(0, 2)).summary(),
-          "\n\n")
+    print("nobs is the number of observations:\n", rcr_results.model.nobs)
+    print("params is the vector of parameter estimates:\n", rcr_results.params)
+    print("param_names is the parameter names:\n", rcr_results.param_names)
+    print("cov_params is the estimated covariance matrix:\n", rcr_results.cov_params)
+    print(
+        "The results object also includes the original model object:",
+        rcr_results.model,
+        "\nwhich you can use to re-fit the model with other settings:\n\n",
+        rcr_results.model.fit(rc_range=(0, 2)).summary(),
+        "\n\n",
+    )
     #
     # Simple object methods
     #
     # The RCRResult object also includes various methods you can use to
     # calculate additional statistics or produceS tables and plots.
     #
-    print("the params_se() method calculates standard errors:\n",
-          rcr_results.params_se())
-    print("the params_z() method calculates z-statistics",
-          "(for the null parameter value of zero):\n",
-          rcr_results.params_z())
-    print("the params_pvalue() method calculates p-values",
-          "(for the null parameter value of zero):\n",
-          rcr_results.params_pvalue())
-    print("the effect_ci() method calculates a confidence interval",
-          "for the parameter of interest:\n",
-          rcr_results.effect_ci(citype="Imbens-Manski"))
-    print("the params_ci() method calculates confidence intervals",
-          "for the other (point-identified) parameters:\n",
-          rcr_results.params_ci())
-    print("the test_effect() method performs hypothesis tests",
-          "for the parameter of interest:\n",
-          "P-value for H0: effect = 0:", rcr_results.test_effect(), "\n",
-          "P-value for H0: effect = 5:", rcr_results.test_effect(5), "\n")
+    print(
+        "the params_se() method calculates standard errors:\n", rcr_results.params_se()
+    )
+    print(
+        "the params_z() method calculates z-statistics",
+        "(for the null parameter value of zero):\n",
+        rcr_results.params_z(),
+    )
+    print(
+        "the params_pvalue() method calculates p-values",
+        "(for the null parameter value of zero):\n",
+        rcr_results.params_pvalue(),
+    )
+    print(
+        "the effect_ci() method calculates a confidence interval",
+        "for the parameter of interest:\n",
+        rcr_results.effect_ci(citype="Imbens-Manski"),
+    )
+    print(
+        "the params_ci() method calculates confidence intervals",
+        "for the other (point-identified) parameters:\n",
+        rcr_results.params_ci(),
+    )
+    print(
+        "the test_effect() method performs hypothesis tests",
+        "for the parameter of interest:\n",
+        "P-value for H0: effect = 0:",
+        rcr_results.test_effect(),
+        "\n",
+        "P-value for H0: effect = 5:",
+        rcr_results.test_effect(5),
+        "\n",
+    )
     #
     # summary() method
     #
@@ -249,9 +281,11 @@ if SHOW_ALL:
     # includes as_csv, as_html, and as_latex methods in adddition
     # to the default as_text display.
     #
-    print("Printing a summary of results as a CSV table:\n\n",
-          rcr_summary.as_csv(),
-          "\n\n")
+    print(
+        "Printing a summary of results as a CSV table:\n\n",
+        rcr_summary.as_csv(),
+        "\n\n",
+    )
     #
     # rcrplot() method
     #
@@ -268,23 +302,27 @@ if SHOW_ALL:
         plt.show(block=False)
         # You can add various other plot elements, including a legend
         fig, axes = plt.subplots()
-        ax = rcr_results.rcrplot(ax=axes,
-                                 title="Example: added plot elements",
-                                 tsline=True,
-                                 lsline=True,
-                                 idset=True,
-                                 legend=True)
+        ax = rcr_results.rcrplot(
+            ax=axes,
+            title="Example: added plot elements",
+            tsline=True,
+            lsline=True,
+            idset=True,
+            legend=True,
+        )
         plt.show(block=False)
         # The default range is very wide, so you may want to show a smaller
         # range using the xlim option
         fig, axes = plt.subplots()
-        ax = rcr_results.rcrplot(ax=axes,
-                                 title="Example: setting xlim",
-                                 xlim=(0.0, 6.0),
-                                 tsline=True,
-                                 lsline=True,
-                                 idset=True,
-                                 legend=True)
+        ax = rcr_results.rcrplot(
+            ax=axes,
+            title="Example: setting xlim",
+            xlim=(0.0, 6.0),
+            tsline=True,
+            lsline=True,
+            idset=True,
+            legend=True,
+        )
         plt.show(block=False)
         # You can also add or change titles, change the y-axis range,
         # and adjust line styles and colors.  See the method's

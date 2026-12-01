@@ -2,11 +2,14 @@
 TEST_RC.RC Unit tests for RCR(), not including the fit method
 """
 
-
 import numpy as np
 import pandas as pd
 
 from rcrbounds import RCR
+
+CONTROL_VARS = (
+    "White_Asian Girl Free_Lunch White_Teacher Teacher_Experience Masters_Degree"
+)
 
 
 # Basic functionality
@@ -19,21 +22,13 @@ def test_rc_patsy(endog, exog):
     assert isinstance(model.exog, np.ndarray)
     assert model.exog.shape == (5839, 7)
     assert model.endog_names == ["SAT", "Small_Class"]
-    assert model.exog_names == ['Intercept',
-                                'White_Asian',
-                                'Girl',
-                                'Free_Lunch',
-                                'White_Teacher',
-                                'Teacher_Experience',
-                                'Masters_Degree']
+    assert model.exog_names == ["Intercept"] + CONTROL_VARS.split()
     assert model.depvar == "SAT"
     assert model.treatvar == "Small_Class"
-    control_vars = ("White_Asian Girl Free_Lunch White_Teacher " +
-                    "Teacher_Experience Masters_Degree")
-    assert model.controlvars == control_vars
+    assert model.controlvars == CONTROL_VARS
     assert model.nobs == 5839
     assert isinstance(model.rc_range, np.ndarray)
-    assert model.rc_range.shape == (2, )
+    assert model.rc_range.shape == (2,)
     assert model.rc_range[0] == 0.0
     assert model.rc_range[1] == 1.0
     assert model.cov_type == "nonrobust"
@@ -51,21 +46,13 @@ def test_rc_patsy_df(endog_df, exog_df):
     assert isinstance(model.exog, np.ndarray)
     assert model.exog.shape == (5839, 7)
     assert model.endog_names == ["SAT", "Small_Class"]
-    assert model.exog_names == ['Intercept',
-                                'White_Asian',
-                                'Girl',
-                                'Free_Lunch',
-                                'White_Teacher',
-                                'Teacher_Experience',
-                                'Masters_Degree']
+    assert model.exog_names == ["Intercept"] + CONTROL_VARS.split()
     assert model.depvar == "SAT"
     assert model.treatvar == "Small_Class"
-    control_vars = ("White_Asian Girl Free_Lunch White_Teacher " +
-                    "Teacher_Experience Masters_Degree")
-    assert model.controlvars == control_vars
+    assert model.controlvars == CONTROL_VARS
     assert model.nobs == 5839
     assert isinstance(model.rc_range, np.ndarray)
-    assert model.rc_range.shape == (2, )
+    assert model.rc_range.shape == (2,)
     assert model.rc_range[0] == 0.0
     assert model.rc_range[1] == 1.0
 
@@ -78,21 +65,13 @@ def test_rc_dataframe(endog_df, exog_df):
     assert isinstance(model.exog, np.ndarray)
     assert model.exog.shape == (5839, 7)
     assert model.endog_names == ["SAT", "Small_Class"]
-    assert model.exog_names == ['Intercept',
-                                'White_Asian',
-                                'Girl',
-                                'Free_Lunch',
-                                'White_Teacher',
-                                'Teacher_Experience',
-                                'Masters_Degree']
+    assert model.exog_names == ["Intercept"] + CONTROL_VARS.split()
     assert model.depvar == "SAT"
     assert model.treatvar == "Small_Class"
-    cvars = ("White_Asian Girl Free_Lunch White_Teacher " +
-             "Teacher_Experience Masters_Degree")
-    assert model.controlvars == cvars
+    assert model.controlvars == CONTROL_VARS
     assert model.nobs == 5839
     assert isinstance(model.rc_range, np.ndarray)
-    assert model.rc_range.shape == (2, )
+    assert model.rc_range.shape == (2,)
     assert model.rc_range[0] == 0.0
     assert model.rc_range[1] == 1.0
 
@@ -104,20 +83,14 @@ def test_rc_array(endog, exog):
     assert model.endog.shape == (5839, 2)
     assert isinstance(model.exog, np.ndarray)
     assert model.exog.shape == (5839, 7)
-    assert model.endog_names == ['y', 'treatment']
-    assert model.exog_names == ['Intercept',
-                                'x1',
-                                'x2',
-                                'x3',
-                                'x4',
-                                'x5',
-                                'x6']
+    assert model.endog_names == ["y", "treatment"]
+    assert model.exog_names == ["Intercept", "x1", "x2", "x3", "x4", "x5", "x6"]
     assert model.depvar == "y"
     assert model.treatvar == "treatment"
-    assert model.controlvars == 'x1 x2 x3 x4 x5 x6'
+    assert model.controlvars == "x1 x2 x3 x4 x5 x6"
     assert model.nobs == 5839
     assert isinstance(model.rc_range, np.ndarray)
-    assert model.rc_range.shape == (2, )
+    assert model.rc_range.shape == (2,)
     assert model.rc_range[0] == 0.0
     assert model.rc_range[1] == 1.0
 
@@ -220,7 +193,7 @@ def test_rc_nointercept(endog_df, exog_df):
 def test_rc_nobsnoteq(endog_df, exog_df):
     """raise exception if exog and endog have different # of rows"""
     try:
-        RCR(np.asarray(endog_df), np.asarray(exog_df)[0:100, ])
+        RCR(np.asarray(endog_df), np.asarray(exog_df)[0:100,])
     except TypeError:
         pass
     else:
@@ -260,7 +233,7 @@ def test_rc_lrnan(endog_df, exog_df):
 def test_rc_lrnotsorted(endog_df, exog_df):
     """raise exception if rc_range out of order"""
     try:
-        RCR(endog_df, exog_df, rc_range=np.asarray([1., 0.]))
+        RCR(endog_df, exog_df, rc_range=np.asarray([1.0, 0.0]))
     except ValueError:
         pass
     else:
@@ -308,7 +281,7 @@ def test_rc_infweights(endog, exog):
 
 def test_rc_shortweights(endog, exog):
     """estimate with weights"""
-    weights = np.ones((len(endog)-1,))
+    weights = np.ones((len(endog) - 1,))
     try:
         RCR(endog, exog, weights=weights)
     except TypeError:
@@ -405,20 +378,22 @@ def test_rc_copy(model):
 def test_rc_copy_modify(model, endog_df, exog_df, clusters):
     """copy and modify an RCR object"""
     true_nobs = model.nobs
-    model_copy = model.copy(endog=endog_df[1:],
-                            exog=exog_df[1:],
-                            rc_range=(0.0, 2.0),
-                            cov_type="nonrobust",
-                            vceadj=2.0,
-                            citype="Imbens-Manski",
-                            cilevel=90,
-                            weights=np.ones(true_nobs - 1),
-                            groupvar=clusters[1:])
+    model_copy = model.copy(
+        endog=endog_df[1:],
+        exog=exog_df[1:],
+        rc_range=(0.0, 2.0),
+        cov_type="nonrobust",
+        vceadj=2.0,
+        citype="Imbens-Manski",
+        cilevel=90,
+        weights=np.ones(true_nobs - 1),
+        groupvar=clusters[1:],
+    )
     # confirm that model_copy matches its inputs
     assert np.all(model_copy.nobs == model.nobs - 1)
     assert np.all(model_copy.endog == model.endog[1:])
     assert np.all(model_copy.exog == model.exog[1:])
-    assert np.all(model_copy.rc_range == np.array([0., 2.]))
+    assert np.all(model_copy.rc_range == np.array([0.0, 2.0]))
     assert np.all(model_copy.cov_type == "nonrobust")
     assert np.all(model_copy.vceadj == 2.0)
     assert np.all(model_copy.citype == "Imbens-Manski")

@@ -1,6 +1,7 @@
 """
 TEST_RD.PY Unit tests for read_data()
 """
+
 import os
 
 
@@ -12,13 +13,13 @@ from rcrbounds import read_data
 # Basic functionality
 def test_rd_basic(infile):
     """read data from the specified text file"""
-    n_moments, n_rc, external_big_number, moment_vector, \
-        rc_range = read_data(infile)
+    n_moments, n_rc, external_big_number, moment_vector, rc_range = read_data(infile)
     assert n_moments == 44
     assert n_rc == 1
-    assert external_big_number == pytest.approx(8.98846567e+306)
-    assert moment_vector.shape == (44, )
-    assert rc_range.shape == (2, )
+    assert external_big_number == pytest.approx(8.98846567e306)
+    assert moment_vector.shape == (44,)
+    assert rc_range.shape == (2,)
+
 
 # Exceptions
 
@@ -42,6 +43,7 @@ def test_rd_notastring():
         pass
     else:
         raise AssertionError
+
 
 # File cannot be opened for reading
 # NOT YET TESTED

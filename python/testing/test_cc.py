@@ -2,12 +2,19 @@
 TEST_CC.PY: Unit tests for collinear_controls(), reduce_moments() and
 expand_result()
 """
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from rcrbounds import (RCR, collinear_controls, reduce_moments,
-                       expand_result, estimate_model, moment_matrix)
+from rcrbounds import (
+    RCR,
+    collinear_controls,
+    reduce_moments,
+    expand_result,
+    estimate_model,
+    moment_matrix,
+)
 
 
 def raw_moments(*columns):
@@ -36,11 +43,15 @@ def test_cc_none(sim, moment_vector):
     assert not collinear_controls(moment_vector)
 
 
-@pytest.mark.parametrize("make_x3,dropped", [
-    (lambda x1, x2: x1 + x2, [3]),
-    (lambda x1, x2: 3.0 * x1 - 1.0, [3]),
-    (lambda x1, x2: np.full(len(x1), 2.0), [3]),
-    (lambda x1, x2: x1 + 1e-3 * np.cos(np.arange(len(x1))), [])])
+@pytest.mark.parametrize(
+    "make_x3,dropped",
+    [
+        (lambda x1, x2: x1 + x2, [3]),
+        (lambda x1, x2: 3.0 * x1 - 1.0, [3]),
+        (lambda x1, x2: np.full(len(x1), 2.0), [3]),
+        (lambda x1, x2: x1 + 1e-3 * np.cos(np.arange(len(x1))), []),
+    ],
+)
 def test_cc_detect(sim, make_x3, dropped):
     """detect exact (but not near) collinearity"""
     x1, x2, yvar, zvar = sim
@@ -52,8 +63,10 @@ def test_cc_order(sim):
     """the later of two collinear controls is dropped"""
     x1, x2, yvar, zvar = sim
     assert collinear_controls(raw_moments(x1, x1, x2, yvar, zvar)) == [2]
-    assert collinear_controls(raw_moments(x1, x2, 2.0 * x1, x2 - x1,
-                                          yvar, zvar)) == [3, 4]
+    assert collinear_controls(raw_moments(x1, x2, 2.0 * x1, x2 - x1, yvar, zvar)) == [
+        3,
+        4,
+    ]
 
 
 def test_cc_all_dropped():
@@ -69,8 +82,7 @@ def test_rm_basic(sim):
     full_mv = raw_moments(x1, x1 + x2, x2, yvar, zvar)
     reduced_mv, positions = reduce_moments(full_mv, [2])
     # (approx because BLAS can round W'W differently for different W)
-    assert reduced_mv == pytest.approx(raw_moments(x1, x2, yvar, zvar),
-                                       rel=1e-12)
+    assert reduced_mv == pytest.approx(raw_moments(x1, x2, yvar, zvar), rel=1e-12)
     assert np.array_equal(full_mv[positions], reduced_mv)
     # Every remaining position refers to the right element of E(WW')
     full = moment_matrix(full_mv)
@@ -99,8 +111,7 @@ def test_cc_estimate_model(sim):
         result = estimate_model(full_mv, rc_range)[0]
     positions = reduce_moments(full_mv, [3])[1]
     assert result[:, 0] == pytest.approx(base[:, 0], rel=1e-8)
-    assert result[:, positions + 1] == pytest.approx(base[:, 1:],
-                                                     rel=1e-6, abs=1e-10)
+    assert result[:, positions + 1] == pytest.approx(base[:, 1:], rel=1e-6, abs=1e-10)
     removed = np.setdiff1d(np.arange(len(full_mv)), positions)
     assert np.all(result[:, removed + 1] == 0.0)
 
@@ -108,8 +119,7 @@ def test_cc_estimate_model(sim):
 def test_cc_names(sim):
     """the warning names the dropped control"""
     x1, x2, yvar, zvar = sim
-    exog = pd.DataFrame({"Intercept": 1.0, "x1": x1, "x2": x2,
-                         "x1_copy": x1})
+    exog = pd.DataFrame({"Intercept": 1.0, "x1": x1, "x2": x2, "x1_copy": x1})
     endog = pd.DataFrame({"y": yvar, "z": zvar})
     with pytest.warns(UserWarning, match="x1_copy because of collinearity"):
         RCR(endog, exog).fit()

@@ -1,6 +1,7 @@
 """
 TEST_RP.PY: Unit tests for rcrplot() method
 """
+
 import os
 
 import numpy as np
@@ -59,10 +60,9 @@ def fixture_badin6():
 def fixture_true_result():
     """get true results for test data"""
     outfile = os.path.join(FIXTURE_DIR, "testout1.txt")
-    result = np.asarray(pd.read_csv(outfile,
-                                    delimiter=" ",
-                                    header=None,
-                                    skipinitialspace=True))
+    result = np.asarray(
+        pd.read_csv(outfile, delimiter=" ", header=None, skipinitialspace=True)
+    )
     return result
 
 
@@ -138,9 +138,7 @@ def fixture_exog(dat, rcr_formula):
 def fixture_endog_df(dat, rcr_formula):
     """get endogenous variables"""
     # pylint: disable=no-member
-    endog = patsy.dmatrices(rcr_formula,
-                            dat,
-                            return_type="dataframe")[0]
+    endog = patsy.dmatrices(rcr_formula, dat, return_type="dataframe")[0]
     return endog
 
 

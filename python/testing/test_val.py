@@ -1,6 +1,7 @@
 """
 TEST_VAL.PY: Tests for validation of RCR inputs and identification
 """
+
 import warnings
 
 import numpy as np
@@ -72,11 +73,16 @@ def test_val_nonnumeric(sim):
 def test_val_lists(sim):
     """plain lists give the same results as arrays"""
     endog, exog, weights, groupvar = sim
-    from_arrays = RCR(endog, exog, weights=weights,
-                      cov_type="cluster", groupvar=groupvar).fit()
-    from_lists = RCR(endog.tolist(), exog.tolist(),
-                     weights=weights.tolist(),
-                     cov_type="cluster", groupvar=groupvar.tolist()).fit()
+    from_arrays = RCR(
+        endog, exog, weights=weights, cov_type="cluster", groupvar=groupvar
+    ).fit()
+    from_lists = RCR(
+        endog.tolist(),
+        exog.tolist(),
+        weights=weights.tolist(),
+        cov_type="cluster",
+        groupvar=groupvar.tolist(),
+    ).fit()
     assert from_lists.model.nobs == from_arrays.model.nobs
     assert from_lists.model.ngroups == from_arrays.model.ngroups
     assert np.array_equal(from_lists.params, from_arrays.params)
@@ -88,15 +94,18 @@ def test_val_series_index(sim):
     row order, like the data"""
     endog, exog, weights, groupvar = sim
     index = np.arange(len(weights))[::-1] + 1000
-    from_arrays = RCR(endog, exog, weights=weights,
-                      cov_type="cluster", groupvar=groupvar)
-    from_series = RCR(endog, exog,
-                      weights=pd.Series(weights, index=index),
-                      cov_type="cluster",
-                      groupvar=pd.Series(groupvar, index=index))
+    from_arrays = RCR(
+        endog, exog, weights=weights, cov_type="cluster", groupvar=groupvar
+    )
+    from_series = RCR(
+        endog,
+        exog,
+        weights=pd.Series(weights, index=index),
+        cov_type="cluster",
+        groupvar=pd.Series(groupvar, index=index),
+    )
     assert from_series.ngroups == from_arrays.ngroups
-    assert np.array_equal(from_series.fit().cov_params,
-                          from_arrays.fit().cov_params)
+    assert np.array_equal(from_series.fit().cov_params, from_arrays.fit().cov_params)
 
 
 # Weights
@@ -134,8 +143,9 @@ def test_val_near_perfect_fit(sim):
     controls is still identified"""
     endog, exog = sim[0].copy(), sim[1]
     rng = np.random.default_rng(1)
-    endog[:, 0] = (2.0 * exog[:, 1] + 3.0 * exog[:, 2] +
-                   1e-3 * rng.normal(size=len(endog)))
+    endog[:, 0] = (
+        2.0 * exog[:, 1] + 3.0 * exog[:, 2] + 1e-3 * rng.normal(size=len(endog))
+    )
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         result = RCR(endog, exog).fit()

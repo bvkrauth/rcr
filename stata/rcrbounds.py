@@ -30,6 +30,7 @@ This Python package is meant to be used in one of two ways:
    debugging or trying to understand the code, view the
    docstring for the stata_exe() function.
 """
+
 # pylint: disable=too-many-lines
 # Standard library imports
 import io
@@ -45,6 +46,7 @@ import numpy as np
 import pandas as pd
 import scipy.optimize
 import scipy.stats
+
 try:
     import statsmodels.iolib as si
     import statsmodels.iolib.summary as su
@@ -213,18 +215,21 @@ class RCR:
     >>> print(results.params)
     [12.31059909  8.16970997 28.93548917  5.13504376  5.20150257]
     """
+
     # pylint: disable=too-many-instance-attributes
     # pylint: disable=too-many-positional-arguments
-    def __init__(self,
-                 endog,
-                 exog,
-                 rc_range=(0.0, 1.0),
-                 cov_type="nonrobust",
-                 vceadj=1.0,
-                 citype="conservative",
-                 cilevel=95,
-                 weights=None,
-                 groupvar=None):
+    def __init__(
+        self,
+        endog,
+        exog,
+        rc_range=(0.0, 1.0),
+        cov_type="nonrobust",
+        vceadj=1.0,
+        citype="conservative",
+        cilevel=95,
+        weights=None,
+        groupvar=None,
+    ):
         """Constructs the RCR object."""
         # pylint: disable=too-many-arguments
         self.endog = as_numeric_array(endog, "endog")
@@ -237,14 +242,12 @@ class RCR:
             self.nobs = nrows
         else:
             self.weights = np.asarray(weights)
-            self.weights_name = get_column_names(weights,
-                                                 default_names="(no name)")
+            self.weights_name = get_column_names(weights, default_names="(no name)")
             check_weights(self.weights, nrows)
             self.nobs = int(np.sum(self.weights > 0))
         if groupvar is not None:
             self.groupvar = np.asarray(groupvar)
-            self.groupvar_name = get_column_names(groupvar,
-                                                  default_names="(no name)")
+            self.groupvar_name = get_column_names(groupvar, default_names="(no name)")
             check_groupvar(self.groupvar, nrows)
             # Use the arrays rather than the original objects, so that
             # pandas index labels cannot misalign weights and groups
@@ -254,19 +257,13 @@ class RCR:
         else:
             self.groupvar = None
         endog_names_default = ["y", "treatment"]
-        self.endog_names = get_column_names(endog,
-                                            default_names=endog_names_default)
-        exog_names_default = ["x" + str(x) for
-                              x in
-                              list(range(1, self.exog.shape[1]))]
+        self.endog_names = get_column_names(endog, default_names=endog_names_default)
+        exog_names_default = ["x" + str(x) for x in list(range(1, self.exog.shape[1]))]
         exog_names_default = ["Intercept"] + exog_names_default
-        self.exog_names = get_column_names(exog,
-                                           default_names=exog_names_default)
+        self.exog_names = get_column_names(exog, default_names=exog_names_default)
         self.depvar = self.endog_names[0]
         self.treatvar = self.endog_names[1]
-        self.controlvars = " ".join([str(item) for
-                                     item in
-                                     self.exog_names[1:]])
+        self.controlvars = " ".join([str(item) for item in self.exog_names[1:]])
         # Copy rc_range so the model does not share an array with the
         # caller (or with other models)
         self.rc_range = np.array(rc_range, dtype=float)
@@ -290,11 +287,9 @@ class RCR:
         weights = kwargs.get("weights")
         groupvar = kwargs.get("groupvar")
         if endog is None:
-            endog = pd.DataFrame(self.endog,
-                                 columns=self.endog_names)
+            endog = pd.DataFrame(self.endog, columns=self.endog_names)
         if exog is None:
-            exog = pd.DataFrame(self.exog,
-                                columns=self.exog_names)
+            exog = pd.DataFrame(self.exog, columns=self.exog_names)
         if rc_range is None:
             rc_range = self.rc_range
         if cov_type is None:
@@ -306,23 +301,22 @@ class RCR:
         if cilevel is None:
             cilevel = self.cilevel
         if weights is None and self.weights is not None:
-            weights = pd.DataFrame(self.weights,
-                                   columns=self.weights_name)
+            weights = pd.DataFrame(self.weights, columns=self.weights_name)
         if groupvar is None and self.groupvar is not None:
-            groupvar = pd.DataFrame(self.groupvar,
-                                    columns=self.groupvar_name)
-        return RCR(endog=endog,
-                   exog=exog,
-                   rc_range=rc_range,
-                   cov_type=cov_type,
-                   vceadj=vceadj,
-                   citype=citype,
-                   cilevel=cilevel,
-                   weights=weights,
-                   groupvar=groupvar)
+            groupvar = pd.DataFrame(self.groupvar, columns=self.groupvar_name)
+        return RCR(
+            endog=endog,
+            exog=exog,
+            rc_range=rc_range,
+            cov_type=cov_type,
+            vceadj=vceadj,
+            citype=citype,
+            cilevel=cilevel,
+            weights=weights,
+            groupvar=groupvar,
+        )
 
-    def _get_mv(self,
-                estimate_cov=False):
+    def _get_mv(self, estimate_cov=False):
         """Calculates the moment vector used in RCR estimation."""
         xyz = np.concatenate((self.exog, self.endog), axis=1).astype(float)
         # Center every variable except the intercept (first column) at its
@@ -330,33 +324,26 @@ class RCR:
         # to any variable, but the numerical derivatives used to calculate
         # standard errors are not when the raw moments are large relative
         # to the variances (see issue #11).
-        xyz[:, 1:] = xyz[:, 1:] - np.average(xyz[:, 1:],
-                                             axis=0,
-                                             weights=self.weights)
+        xyz[:, 1:] = xyz[:, 1:] - np.average(xyz[:, 1:], axis=0, weights=self.weights)
         k = xyz.shape[1]
         msk = np.triu(np.full((k, k), True)).flatten()
         xyzzyx = np.apply_along_axis(bkouter, 1, xyz, msk=msk)[:, 1:]
         moment_vector = np.average(xyzzyx, axis=0, weights=self.weights)
         if estimate_cov:
             if self.weights is None and self.cov_type != "cluster":
-                fac = 1/self.nobs
-                cov_mv = fac*np.cov(xyzzyx,
-                                    rowvar=False)
+                fac = 1 / self.nobs
+                cov_mv = fac * np.cov(xyzzyx, rowvar=False)
             elif self.weights is not None and self.cov_type != "cluster":
-                fac = sum((self.weights/sum(self.weights)) ** 2)
-                cov_mv = fac*np.cov(xyzzyx,
-                                    rowvar=False,
-                                    aweights=self.weights)
+                fac = sum((self.weights / sum(self.weights)) ** 2)
+                cov_mv = fac * np.cov(xyzzyx, rowvar=False, aweights=self.weights)
             else:
-                cov_mv = robust_cov(xyzzyx,
-                                    groupvar=self.groupvar,
-                                    weights=self.weights)
+                cov_mv = robust_cov(
+                    xyzzyx, groupvar=self.groupvar, weights=self.weights
+                )
             return moment_vector, cov_mv
         return moment_vector
 
-    def rcvals(self,
-               effectvals=np.linspace(-50, 50, 100),
-               add_effectinf=False):
+    def rcvals(self, effectvals=np.linspace(-50, 50, 100), add_effectinf=False):
         """Estimates rc() for a set of values."""
         effectvals = np.asarray(effectvals).flatten()
         moment_vector = self._get_mv()
@@ -374,8 +361,7 @@ class RCR:
             effectvals = effectvals[msk]
         return rcvals, effectvals
 
-    def fit(self,
-            **kwargs):
+    def fit(self, **kwargs):
         """
         Estimates an RCR model.
 
@@ -401,19 +387,17 @@ class RCR:
         else:
             model = self.copy(**kwargs)
         moment_vector, cov_mv = model._get_mv(estimate_cov=True)
-        (result_matrix, effectvec, rcvec) = \
-            estimate_model(moment_vector, model.rc_range,
-                           control_names=model.exog_names[1:])
+        (result_matrix, effectvec, rcvec) = estimate_model(
+            moment_vector, model.rc_range, control_names=model.exog_names[1:]
+        )
         params = result_matrix[:, 0]
-        cov_params = (model.vceadj *
-                      result_matrix[:, 1:] @
-                      cov_mv @
-                      result_matrix[:, 1:].T)
+        cov_params = (
+            model.vceadj * result_matrix[:, 1:] @ cov_mv @ result_matrix[:, 1:].T
+        )
         details = np.array([effectvec, rcvec])
-        return RCRResults(model=model,
-                          params=params,
-                          cov_params=cov_params,
-                          details=details)
+        return RCRResults(
+            model=model, params=params, cov_params=cov_params, details=details
+        )
 
 
 class RCRResults:
@@ -500,21 +484,14 @@ class RCRResults:
     >>> result_summary = results.summary()
 
     """
+
     # pylint: disable=too-many-instance-attributes
-    def __init__(self,
-                 model,
-                 params,
-                 cov_params,
-                 details):
+    def __init__(self, model, params, cov_params, details):
         """Constructs the RCRResults object."""
         # pylint: disable=too-many-arguments
         self.model = model
         self.params = params
-        self.param_names = ["rcInf",
-                            "effectInf",
-                            "rc0",
-                            "effectL",
-                            "effectH"]
+        self.param_names = ["rcInf", "effectInf", "rc0", "effectL", "effectH"]
         self.cov_params = cov_params
         self.details = details
 
@@ -550,12 +527,14 @@ class RCRResults:
             cilevel = self.model.cilevel
         check_ci(cilevel)
         crit = scipy.stats.norm.ppf((100 + cilevel) / 200)
-        return np.array([self.params - crit * self.params_se(),
-                         self.params + crit * self.params_se()])
+        return np.array(
+            [
+                self.params - crit * self.params_se(),
+                self.params + crit * self.params_se(),
+            ]
+        )
 
-    def effect_ci(self,
-                  cilevel=None,
-                  citype=None):
+    def effect_ci(self, cilevel=None, citype=None):
         """
         Calculates asymptotic confidence intervals for the RCR causal effect.
 
@@ -634,22 +613,22 @@ class RCRResults:
         cv_mid = cv_min
         cv_max = scipy.stats.norm.ppf(1 - ((100 - cilevel) / 200.0))
         params_se = self.params_se()
-        delta = ((self.params[4] - self.params[3]) /
-                 max(params_se[3], params_se[4]))
+        delta = (self.params[4] - self.params[3]) / max(params_se[3], params_se[4])
         if np.isfinite(delta):
             while (cv_max - cv_min) > 0.000001:
                 cv_mid = (cv_min + cv_max) / 2.0
-                if (scipy.stats.norm.cdf(cv_mid + delta) -
-                   scipy.stats.norm.cdf(-cv_mid)) < (cilevel / 100):
+                if (
+                    scipy.stats.norm.cdf(cv_mid + delta) - scipy.stats.norm.cdf(-cv_mid)
+                ) < (cilevel / 100):
                     cv_min = cv_mid
                 else:
                     cv_max = cv_mid
         if params_se[3] > 0:
-            ci_lb = self.params[3]-(cv_mid * params_se[3])
+            ci_lb = self.params[3] - (cv_mid * params_se[3])
         else:
             ci_lb = -np.inf
         if params_se[4] > 0:
-            ci_ub = self.params[4]+(cv_mid * params_se[4])
+            ci_ub = self.params[4] + (cv_mid * params_se[4])
         else:
             ci_ub = np.inf
         return np.array([ci_lb, ci_ub])
@@ -697,33 +676,37 @@ class RCRResults:
                     high = mid
                 else:
                     low = mid
-            pvalue = 1.0 - low/100.0
+            pvalue = 1.0 - low / 100.0
         return pvalue
 
     # pylint: disable=too-many-positional-arguments
-    def rcrplot(self,  # noqa: C901
-                ax=None,
-                xlim=(-50, 50),
-                ylim=None,
-                tsline=False,
-                lsline=False,
-                idset=False,
-                title=None,
-                xlabel=r"Effect ($\beta_x$)",
-                ylabel=r"Relative correlation ($\lambda$)",
-                flabel=r"$\lambda(\beta_x)$ function",
-                tslabel=r"$\beta_x^{\infty}$",
-                lslabel=r"$\lambda^{\infty}$",
-                idlabels=(r"RC bounds $[\lambda^L,\lambda^H]$",
-                          r"Identified set $[\beta_x^L,\beta_x^H]$"),
-                tss="--",
-                lss="-.",
-                fcolor="C0",
-                tscolor="0.75",
-                lscolor="0.75",
-                idcolors=("C0", "C0"),
-                idalphas=(0.25, 0.75),
-                legend=False):
+    def rcrplot(  # noqa: C901
+        self,
+        ax=None,
+        xlim=(-50, 50),
+        ylim=None,
+        tsline=False,
+        lsline=False,
+        idset=False,
+        title=None,
+        xlabel=r"Effect ($\beta_x$)",
+        ylabel=r"Relative correlation ($\lambda$)",
+        flabel=r"$\lambda(\beta_x)$ function",
+        tslabel=r"$\beta_x^{\infty}$",
+        lslabel=r"$\lambda^{\infty}$",
+        idlabels=(
+            r"RC bounds $[\lambda^L,\lambda^H]$",
+            r"Identified set $[\beta_x^L,\beta_x^H]$",
+        ),
+        tss="--",
+        lss="-.",
+        fcolor="C0",
+        tscolor="0.75",
+        lscolor="0.75",
+        idcolors=("C0", "C0"),
+        idalphas=(0.25, 0.75),
+        legend=False,
+    ):
         """
         Creates a plot of RCR estimation results.
 
@@ -805,42 +788,36 @@ class RCRResults:
             xgrid = np.linspace(xlim[0], xlim[1], num=100)
         else:
             xgrid = xlim
-        rcvals, effectvals = self.model.rcvals(effectvals=xgrid,
-                                               add_effectinf=True)
+        rcvals, effectvals = self.model.rcvals(effectvals=xgrid, add_effectinf=True)
         if ax is None:
             ax = plt.gca()
             ax.clear()
-        ax.plot(effectvals,
-                rcvals,
-                label=flabel,
-                color=fcolor)
+        ax.plot(effectvals, rcvals, label=flabel, color=fcolor)
         if ylim is not None:
             ax.set_ylim(ylim[0], ylim[1])
         if tsline is True:
             effect_inf = self.params[1]
             if xlim[0] <= effect_inf <= xlim[-1]:
-                ax.axvline(effect_inf,
-                           ls=tss,
-                           color=tscolor,
-                           label=tslabel)
+                ax.axvline(effect_inf, ls=tss, color=tscolor, label=tslabel)
         if lsline is True:
             rc_inf = self.params[0]
             if min(rcvals) <= rc_inf <= max(rcvals):
-                ax.axhline(rc_inf,
-                           ls=lss,
-                           color=lscolor,
-                           label=lslabel)
+                ax.axhline(rc_inf, ls=lss, color=lscolor, label=lslabel)
         if idset is True:
-            ax.axhspan(self.model.rc_range[0],
-                       self.model.rc_range[1],
-                       color=idcolors[0],
-                       alpha=idalphas[0],
-                       label=idlabels[0])
-            ax.axvspan(self.params[3],
-                       self.params[4],
-                       color=idcolors[1],
-                       alpha=idalphas[1],
-                       label=idlabels[1])
+            ax.axhspan(
+                self.model.rc_range[0],
+                self.model.rc_range[1],
+                color=idcolors[0],
+                alpha=idalphas[0],
+                label=idlabels[0],
+            )
+            ax.axvspan(
+                self.params[3],
+                self.params[4],
+                color=idcolors[1],
+                alpha=idalphas[1],
+                label=idlabels[1],
+            )
         if title is not None:
             ax.set_title(title)
         ax.set_xlabel(xlabel)
@@ -849,10 +826,7 @@ class RCRResults:
             ax.legend()
         return ax
 
-    def summary(self,
-                citype=None,
-                cilevel=None,
-                tableformats=None):
+    def summary(self, citype=None, cilevel=None, tableformats=None):
         """
         Displays a summary of RCR results.
 
@@ -888,9 +862,8 @@ class RCRResults:
         if cilevel is None:
             cilevel = self.model.cilevel
         if tableformats is None:
-            tableformats = ["%9.4f", "%9.3f", "%9.3f",
-                            "%9.3f", "%9.3f", "%9.3f"]
-        tableformats = (tableformats*6)[0:6]
+            tableformats = ["%9.4f", "%9.3f", "%9.3f", "%9.3f", "%9.3f", "%9.3f"]
+        tableformats = (tableformats * 6)[0:6]
         outmat = pd.DataFrame(index=self.param_names)
         outmat["b"] = self.params
         outmat["se"] = self.params_se()
@@ -901,64 +874,61 @@ class RCRResults:
         outmat["ciH"] = params_ci[1, :]
         effect_ci = self.effect_ci(cilevel=cilevel, citype=citype)
         ncontrols = self.model.exog.shape[1] - 1
-        table1data = [[self.model.depvar,
-                       self.model.treatvar],
-                      [datetime.now().strftime("%a, %d %b %Y"),
-                       self.model.rc_range[0]],
-                      [datetime.now().strftime("%H:%M:%S"),
-                       self.model.rc_range[1]],
-                      [self.model.nobs,
-                       ncontrols],
-                      [self.model.cov_type,
-                       self.model.vceadj]]
-        table1stub1 = ["Dep. Variable",
-                       "Date",
-                       "Time",
-                       "No. Observations",
-                       "Covariance Type"]
-        table1stub2 = ["Treatment Variable",
-                       "Lower bound on rc",
-                       "Upper bound on rc",
-                       "No. Controls",
-                       "Cov. adjustment factor"]
+        table1data = [
+            [self.model.depvar, self.model.treatvar],
+            [datetime.now().strftime("%a, %d %b %Y"), self.model.rc_range[0]],
+            [datetime.now().strftime("%H:%M:%S"), self.model.rc_range[1]],
+            [self.model.nobs, ncontrols],
+            [self.model.cov_type, self.model.vceadj],
+        ]
+        table1stub1 = [
+            "Dep. Variable",
+            "Date",
+            "Time",
+            "No. Observations",
+            "Covariance Type",
+        ]
+        table1stub2 = [
+            "Treatment Variable",
+            "Lower bound on rc",
+            "Upper bound on rc",
+            "No. Controls",
+            "Cov. adjustment factor",
+        ]
         if self.model.cov_type == "cluster":
             if self.model.groupvar is None:
                 # Each observation is its own cluster
-                table1data.append(["(none)",
-                                   self.model.nobs])
+                table1data.append(["(none)", self.model.nobs])
             else:
-                table1data.append([self.model.groupvar_name,
-                                   self.model.ngroups])
+                table1data.append([self.model.groupvar_name, self.model.ngroups])
             table1stub1.append("Cluster variable:")
             table1stub2.append("No. Clusters")
         if self.model.weights is not None:
-            table1data.append([self.model.weights_name,
-                               ""])
+            table1data.append([self.model.weights_name, ""])
             table1stub1.append("Weight variable:")
             table1stub2.append("")
-        table1 = si.table.SimpleTable(table1data,
-                                      stubs=table1stub1,
-                                      title="RCR Regression Results")
+        table1 = si.table.SimpleTable(
+            table1data, stubs=table1stub1, title="RCR Regression Results"
+        )
         table1.insert_stubs(2, table1stub2)
         table2data = np.asarray(outmat)
-        table2headers = ["coef",
-                         "std err",
-                         "z",
-                         "P>|z|",
-                         "[" + str((100 - cilevel)/200),
-                         str((100 + cilevel)/200) + "]"]
+        table2headers = [
+            "coef",
+            "std err",
+            "z",
+            "P>|z|",
+            "[" + str((100 - cilevel) / 200),
+            str((100 + cilevel) / 200) + "]",
+        ]
         table2stubs = self.param_names
-        table2 = si.table.SimpleTable(table2data,
-                                      headers=table2headers,
-                                      stubs=table2stubs,
-                                      data_fmts=tableformats)
+        table2 = si.table.SimpleTable(
+            table2data, headers=table2headers, stubs=table2stubs, data_fmts=tableformats
+        )
         table3data = [[effect_ci[0], effect_ci[1]]]
-        table3stubs = ["effect_ci (" +
-                       citype +
-                       ")                            "]
-        table3 = si.table.SimpleTable(table3data,
-                                      stubs=table3stubs,
-                                      data_fmts=tableformats[5:])
+        table3stubs = ["effect_ci (" + citype + ")                            "]
+        table3 = si.table.SimpleTable(
+            table3data, stubs=table3stubs, data_fmts=tableformats[5:]
+        )
         obj = su.Summary()
         obj.tables = [table1, table2, table3]
         cstr = f"Control Variables: {self.model.controlvars}"
@@ -1006,42 +976,47 @@ def estimate_model(moment_vector, rc_range, control_names=None):
             names = [f"#{j}" for j in dropped]
         else:
             names = [str(control_names[j - 1]) for j in dropped]
-        warn("Dropped control variable(s) " + ", ".join(names) +
-             " because of collinearity.")
+        warn(
+            "Dropped control variable(s) "
+            + ", ".join(names)
+            + " because of collinearity."
+        )
         reduced_mv, positions = reduce_moments(moment_vector, dropped)
-        reduced_result, effectvec, rcvec = estimate_model(reduced_mv,
-                                                          rc_range)
-        return (expand_result(reduced_result, positions,
-                              len(moment_vector)),
-                effectvec, rcvec)
+        reduced_result, effectvec, rcvec = estimate_model(reduced_mv, rc_range)
+        return (
+            expand_result(reduced_result, positions, len(moment_vector)),
+            effectvec,
+            rcvec,
+        )
     write_to_logfile("Estimating model.")
-    result_matrix = np.full((len(rc_range) + 3,
-                             len(moment_vector) + 1),
-                            float('nan'))
+    result_matrix = np.full((len(rc_range) + 3, len(moment_vector) + 1), float("nan"))
     # Check to make sure the moments are consistent
     valid, identified = check_moments(moment_vector)
     # If moments are invalid, just stop there
     if not valid:
-        effectvec = np.full(1, float('nan'))
-        rcvec = np.full(1, float('nan'))
+        effectvec = np.full(1, float("nan"))
+        rcvec = np.full(1, float("nan"))
         return result_matrix, effectvec, rcvec
     # If model is not identified, just stop there
     if not identified:
-        effectvec = np.full(1, float('nan'))
-        rcvec = np.full(1, float('nan'))
+        effectvec = np.full(1, float("nan"))
+        rcvec = np.full(1, float("nan"))
         return result_matrix, effectvec, rcvec
     # If var(zhat) = 0, the treatment is uncorrelated with the controls.
     # rc_inf is then infinite, effect_inf and rc(0) are undefined, and the
     # bounds on effect need special handling (see estimate_effect_zhat0).
     if simplify_moments(moment_vector)[4] == 0.0:
-        warn("var(zhat) = 0: treatment is uncorrelated with the controls. " +
-             "rc_inf is infinite and effect_inf and rc0 are undefined.")
+        warn(
+            "var(zhat) = 0: treatment is uncorrelated with the controls. "
+            + "rc_inf is infinite and effect_inf and rc0 are undefined."
+        )
     # We have closed forms for the global parameters rc_inf, effect_inf,
     # and rc(0), so we just estimate them directly.
-    result_matrix[0, ] = estimate_parameter(rcinf, moment_vector)
-    result_matrix[1, ] = estimate_parameter(effectinf, moment_vector,
-                                            fscale=effect_scale(moment_vector))
-    result_matrix[2, ] = estimate_parameter(rc0_fun, moment_vector)
+    result_matrix[0,] = estimate_parameter(rcinf, moment_vector)
+    result_matrix[1,] = estimate_parameter(
+        effectinf, moment_vector, fscale=effect_scale(moment_vector)
+    )
+    result_matrix[2,] = estimate_parameter(rc0_fun, moment_vector)
     # Here we get to the main estimation problem.  We need to find the range
     # of effect values consistent with the rc(effect) function falling in
     # rc_range.  We have a closed form solution for rc(effect), but
@@ -1054,20 +1029,19 @@ def estimate_model(moment_vector, rc_range, control_names=None):
     #         between these points. Note that we don't know a priori how many
     #         critical points there will be, and so we don't know how big
     #         effect_SEGMENTS will be.
-    effect_segments, effectvec, rcvec = \
-        estimate_effect_segments(moment_vector)
+    effect_segments, effectvec, rcvec = estimate_effect_segments(moment_vector)
     # STEP 2: For each row of rc_range (i.e., each pair of rc values):
     # do i=1,size(rc_range,1)
     # j is the row in result_matrix corresponding to rc_range(i,:)
     # j = 2+2*i
     #  Estimate the corresponding effect range, and put it in result_matrix
-    result_matrix[3:5, :] = estimate_effect(moment_vector,
-                                            rc_range,
-                                            effect_segments)
+    result_matrix[3:5, :] = estimate_effect(moment_vector, rc_range, effect_segments)
     if np.all(np.isnan(result_matrix[3:5, 0])):
-        warn(f"The identified set is empty: rc(effect) is never in "
-             f"rc_range = [{rc_range[0]}, {rc_range[1]}], so effectL and "
-             f"effectH are NaN (missing in Stata).")
+        warn(
+            f"The identified set is empty: rc(effect) is never in "
+            f"rc_range = [{rc_range[0]}, {rc_range[1]}], so effectL and "
+            f"effectH are NaN (missing in Stata)."
+        )
     return result_matrix, effectvec, rcvec
 
 
@@ -1168,22 +1142,23 @@ def expand_result(reduced_result, positions, n_moments):
 
 def estimate_effect_segments(moment_vector):
     """Constructs segments over which rc(effect) is monotonic."""
-    imax = 30000   # A bigger number produces an FP overflow in fortran
+    imax = 30000  # A bigger number produces an FP overflow in fortran
     simplified_moments = simplify_moments(moment_vector)
     effect_inf = effectinf(moment_vector)
     # effectMAX is the largest value of effect for which we can calculate both
     # rc(effect) and rc(-effect) without generating a floating point
     # exception.
-    effectmax = np.sqrt(sys.float_info.max /
-                        max(1.0,
-                            simplified_moments[4],
-                            simplified_moments[1] - simplified_moments[4]))
+    effectmax = np.sqrt(
+        sys.float_info.max
+        / max(1.0, simplified_moments[4], simplified_moments[1] - simplified_moments[4])
+    )
     # The calculation above seems clever, but it turns out not to always work.
     # So I've put in a hard limit as well
     effectmax = min(1.0e100, effectmax)
     # Create a infting set of effect values at which to calculate rc
-    effectvec = np.sort(np.append(np.linspace(-50.0, 50.0, imax - 2),
-                                  (effectmax, -effectmax)))
+    effectvec = np.sort(
+        np.append(np.linspace(-50.0, 50.0, imax - 2), (effectmax, -effectmax))
+    )
     if np.isfinite(effect_inf):
         # Figure out where effect_inf lies in effectvec
         i = np.sum(effectvec < effect_inf)
@@ -1198,29 +1173,31 @@ def estimate_effect_segments(moment_vector):
             # for details
             bracket = bracket_effect_inf(moment_vector)
             if bracket is not None:
-                effectvec[i-1: i+1] = bracket
+                effectvec[i - 1 : i + 1] = bracket
             # There is a potential bug here.  The bracket_effect_inf
             # function is used to take the two values in effectvec that are
             # closest to effect_inf and replace them with values that are
             # guaranteed to give finite and nonzero rc.  But there's
             # nothing to guarantee that these are still the two values in
             # effectvec that are the closest to effect_inf.
-            assert effectvec[i-2] < effectvec[i-1]
-            assert effectvec[i] < effectvec[i+1]
+            assert effectvec[i - 2] < effectvec[i - 1]
+            assert effectvec[i] < effectvec[i + 1]
     # Re-sort effectvec
     effectvec = np.sort(effectvec)
     # Calculate rc for every effect in effectvec
     rcvec = rcfast(effectvec, simplify_moments(moment_vector))
     # LOCALMIN = True if the corresponding element of effectVEC appears to be
     # a local minimum
-    localmin = ((rcvec[1:imax-1] < rcvec[0:imax-2]) &
-                (rcvec[1:imax-1] < rcvec[2:imax]))
+    localmin = (rcvec[1 : imax - 1] < rcvec[0 : imax - 2]) & (
+        rcvec[1 : imax - 1] < rcvec[2:imax]
+    )
     # The end points are not local minima
     localmin = np.append(np.insert(localmin, [0], [False]), False)
     # LOCALMAX = True if the corresponding element of effectVEC appears to be
     # a local maximum
-    localmax = ((rcvec[1:imax-1] > rcvec[0:imax-2]) &
-                (rcvec[1:imax-1] > rcvec[2:imax]))
+    localmax = (rcvec[1 : imax - 1] > rcvec[0 : imax - 2]) & (
+        rcvec[1 : imax - 1] > rcvec[2:imax]
+    )
     # The end points are not local max`ima
     localmax = np.append(np.insert(localmax, [0], [False]), False)
     # Figure out where effect_inf lies in effectVEC.  We need to do this
@@ -1229,37 +1206,40 @@ def estimate_effect_segments(moment_vector):
         i = np.sum(effectvec < effect_inf)
         if 0 < i < imax:
             # The two values bracketing effect_inf are never local optima
-            localmin[i-1:i+1] = False
-            localmax[i-1:i+1] = False
+            localmin[i - 1 : i + 1] = False
+            localmax[i - 1 : i + 1] = False
     # Right now, we only have approximate local optima.  We need to apply
     # an iterative optimization algorithm to improve the precision.
     # do j=1,size(localmin)
     for j in range(1, len(localmin)):
-        if localmin[j-1].item():
-            effectvec[j-1] = refine_optimum(scalar_rcfast,
-                                            effectvec[j-2:j+1],
-                                            simplified_moments)
-        elif localmax[j-1].item():
-            effectvec[j-1] = refine_optimum(negative_rcfast,
-                                            effectvec[j-2:j+1],
-                                            simplified_moments)
+        if localmin[j - 1].item():
+            effectvec[j - 1] = refine_optimum(
+                scalar_rcfast, effectvec[j - 2 : j + 1], simplified_moments
+            )
+        elif localmax[j - 1].item():
+            effectvec[j - 1] = refine_optimum(
+                negative_rcfast, effectvec[j - 2 : j + 1], simplified_moments
+            )
     # Now we are ready to create effect_SEGMENTS.
     if np.isfinite(effect_inf) and 0 < i < imax:
         # effect_SEGMENTS contains the two limits (-Inf,+Inf), the pair of
         # values that bracket effect_inf, and any local optima
-        effect_segments = np.append(np.concatenate([effectvec[i-1:i+1],
-                                                   effectvec[localmin],
-                                                   effectvec[localmax]]),
-                                    (-effectmax, effectmax))
+        effect_segments = np.append(
+            np.concatenate(
+                [effectvec[i - 1 : i + 1], effectvec[localmin], effectvec[localmax]]
+            ),
+            (-effectmax, effectmax),
+        )
     else:
         # If effect_inf is not finite (for example, if var(zhat) = 0
         # because the treatment is uncorrelated with the controls), or is
         # outside of [-effectmax, effectmax], there is no pair of values
         # bracketing it. effect_SEGMENTS then contains the two limits and
         # any local optima.
-        effect_segments = np.append(np.concatenate([effectvec[localmin],
-                                                   effectvec[localmax]]),
-                                    (-effectmax, effectmax))
+        effect_segments = np.append(
+            np.concatenate([effectvec[localmin], effectvec[localmax]]),
+            (-effectmax, effectmax),
+        )
     # Sort the result (definitely necessary)
     effect_segments = np.sort(effect_segments)
     return effect_segments, effectvec, rcvec
@@ -1275,26 +1255,29 @@ def bracket_effect_inf(moment_vector):
     simplified_moments = simplify_moments(moment_vector)
     # If this condition holds, no need to find a bracket (and the code
     # below won't work anyway)
-    if simplified_moments[2] == (simplified_moments[5] *
-                                 simplified_moments[1] /
-                                 simplified_moments[4]):
+    if simplified_moments[2] == (
+        simplified_moments[5] * simplified_moments[1] / simplified_moments[4]
+    ):
         return None
     # We may want to use np.inf here
     # NOTE: the np.sign seems extraneous here.
-    true_limit = (np.array((1.0, -1.0)) *
-                  np.sign(simplified_moments[2] -
-                          simplified_moments[5] *
-                          simplified_moments[1] /
-                          simplified_moments[4]) *
-                  sys.float_info.max)
+    true_limit = (
+        np.array((1.0, -1.0))
+        * np.sign(
+            simplified_moments[2]
+            - simplified_moments[5] * simplified_moments[1] / simplified_moments[4]
+        )
+        * sys.float_info.max
+    )
     # Pick a default value
     bracket = None
     j = 0
     for i in range(1, 101):
         # For the candidate bracket, consider effect_inf plus or minus some
         # small number epsilon (epsilon gets smaller each iteration)
-        candidate = (effect_inf +
-                     np.array((-1.0, 1.0)) * max(abs(effect_inf), 1.0)*0.1**i)
+        candidate = (
+            effect_inf + np.array((-1.0, 1.0)) * max(abs(effect_inf), 1.0) * 0.1**i
+        )
         # To be a good bracket, candidate must satisfy some conditions:
         #    1. The bracket must be wide enough that the system can tell that
         #       CANDIDATE(1) < effect_inf < CANDIDATE(2)
@@ -1311,9 +1294,11 @@ def bracket_effect_inf(moment_vector):
         #       for the ratio).
         if candidate[0] < effect_inf < candidate[1]:
             tmp2 = rcfast(candidate, simplified_moments)
-            if (np.isfinite(tmp2).all() and
-               (tmp2[0]*np.sign(true_limit[0]) > 0.0) and
-               (tmp2[1]*np.sign(true_limit[1]) > 0.0)):
+            if (
+                np.isfinite(tmp2).all()
+                and (tmp2[0] * np.sign(true_limit[0]) > 0.0)
+                and (tmp2[1] * np.sign(true_limit[1]) > 0.0)
+            ):
                 j = i
                 bracket = candidate
             else:
@@ -1324,9 +1309,11 @@ def bracket_effect_inf(moment_vector):
     return bracket
 
 
-def estimate_effect(moment_vector,  # noqa: C901
-                    rc_range,
-                    effect_segments):
+def estimate_effect(  # noqa: C901
+    moment_vector,
+    rc_range,
+    effect_segments,
+):
     """Estimates effect and its gradient."""
     # pylint: disable=too-many-locals,too-many-branches,too-many-statements
     # pylint: disable=invalid-name
@@ -1338,12 +1325,12 @@ def estimate_effect(moment_vector,  # noqa: C901
     safe = 2.0
     h = 1.0e-1
     errmax = 0.0
-    effect_estimate = np.zeros((2, len(moment_vector)+1))
+    effect_estimate = np.zeros((2, len(moment_vector) + 1))
     deps = np.zeros(len(moment_vector))
     dmoments = np.zeros(len(moment_vector))
     a = np.zeros((ntab, ntab))
     fac = geop(con2, con2, ntab - 1)
-    errt = np.zeros(ntab-1)
+    errt = np.zeros(ntab - 1)
     # Get rc_inf and effect_inf
     rc_inf = rcinf(moment_vector)
     effect_inf = effectinf(moment_vector)
@@ -1375,29 +1362,30 @@ def estimate_effect(moment_vector,  # noqa: C901
     for i in range(1, len(effect_segments)):
         # Get the next pair of effects.  This represents a range of effects to
         # check
-        current_effect_range = effect_segments[i-1:i+1]
+        current_effect_range = effect_segments[i - 1 : i + 1]
         # Skip ahead to the next pair if effect_inf is in the current range
-        if ((not np.isfinite(effect_inf)) or
-           (current_effect_range[0] >= effect_inf) or
-           (current_effect_range[1] <= effect_inf)):
+        if (
+            (not np.isfinite(effect_inf))
+            or (current_effect_range[0] >= effect_inf)
+            or (current_effect_range[1] <= effect_inf)
+        ):
             # Otherwise, calculate the range of rcs associated with that
             # range of effects
-            current_rc_range = rcfast(current_effect_range,
-                                      simplified_moments)
+            current_rc_range = rcfast(current_effect_range, simplified_moments)
             # For each of the values in rc_range
             for j in range(1, 3):
                 # See if that value satisfies rc(effect)-rc(j)=0 for
                 # some effect in current_effect_range
-                if min(current_rc_range) < rc_range[j-1] < max(current_rc_range):
+                if min(current_rc_range) < rc_range[j - 1] < max(current_rc_range):
                     # If so, find effect such that rc(effect)-rc(j)=0
                     # and put it inour list of IMPORTANT_effectS.  Of course,
                     # we can't quite find the exact effect.
-                    tmp = find_root(rc_minus_rc,
-                                    current_effect_range,
-                                    np.insert(simplified_moments,
-                                              0,
-                                              rc_range[j-1]),
-                                    xtol=root_xtol)
+                    tmp = find_root(
+                        rc_minus_rc,
+                        current_effect_range,
+                        np.insert(simplified_moments, 0, rc_range[j - 1]),
+                        xtol=root_xtol,
+                    )
                     if np.isnan(tmp):
                         continue
                     important_effects = np.append(important_effects, tmp)
@@ -1412,10 +1400,11 @@ def estimate_effect(moment_vector,  # noqa: C901
     #     rc_range(1) <= rc(effect) <= rc_range(2)
     # Notice that we have put a little error tolerance in here, since
     # zbrent won't find the exact root.
-    inrange = ((rc_segments >= rc_range[0]-0.001) &
-               (rc_segments <= rc_range[1]+0.001))
+    inrange = (rc_segments >= rc_range[0] - 0.001) & (
+        rc_segments <= rc_range[1] + 0.001
+    )
     if k > 1:
-        inrange[0:k-1] = True
+        inrange[0 : k - 1] = True
     # If no IMPORTANT_effectS are in range, the identified set is empty
     if sum(inrange) == 0:
         effect_estimate[0, 0] = np.nan
@@ -1443,11 +1432,9 @@ def estimate_effect(moment_vector,  # noqa: C901
     # the bound is effect_inf itself, not a root of rc(effect) = rc_range.
     # The grid only gets close to effect_inf, so we set the bound to
     # exactly effect_inf and use its gradient (see issues #10 and #86).
-    at_effect_inf = pole_bounds(effect_estimate[:, 0],
-                                rc_range,
-                                effect_inf,
-                                effect_segments,
-                                simplified_moments)
+    at_effect_inf = pole_bounds(
+        effect_estimate[:, 0], rc_range, effect_inf, effect_segments, simplified_moments
+    )
     # Now we find the gradient.  Finite differences are taken in units of
     # each moment's natural scale (and effect's natural scale), so that
     # step sizes and error tolerances do not depend on the units in which
@@ -1456,12 +1443,12 @@ def estimate_effect(moment_vector,  # noqa: C901
     eff_scale = effect_scale(moment_vector)
     # Take the gradient at both effect_L and effect_H
     for j in range(1, 3):
-        if at_effect_inf[j-1]:
-            effect_estimate[j-1, :] = estimate_parameter(effectinf,
-                                                         moment_vector,
-                                                         fscale=eff_scale)
+        if at_effect_inf[j - 1]:
+            effect_estimate[j - 1, :] = estimate_parameter(
+                effectinf, moment_vector, fscale=eff_scale
+            )
             continue
-        effect = effect_estimate[j-1, 0].item()
+        effect = effect_estimate[j - 1, 0].item()
         # The gradient can only be calculated if effect is finite.
         # This was hopefully caught above but check just in case.
         if not np.isfinite(effect):
@@ -1489,9 +1476,9 @@ def estimate_effect(moment_vector,  # noqa: C901
         best_errmax = np.inf
         best_deffect = np.nan
         best_dmoments = np.zeros(len(moment_vector))
-        for n in range(1, nmax+1):
+        for n in range(1, nmax + 1):
             # Our candidate initial stepsize is 0.1, 0.001, ...
-            h = 0.1 ** n
+            h = 0.1**n
             # Initialize errmax
             errmax = 0.0
             # Initialize the finite-difference vector
@@ -1500,10 +1487,10 @@ def estimate_effect(moment_vector,  # noqa: C901
             # hh is the current step size.
             hh = h
             # Calculate an approximate derivative using stepsize hh
-            a[0, 0] = (rcfast(effect + hh * eff_scale,
-                              simplified_moments) -
-                       rcfast(effect - hh * eff_scale,
-                              simplified_moments)).item() / (2.0 * hh)
+            a[0, 0] = (
+                rcfast(effect + hh * eff_scale, simplified_moments)
+                - rcfast(effect - hh * eff_scale, simplified_moments)
+            ).item() / (2.0 * hh)
             # Set the error to very large
             err = big
             # Now we try progressively smaller stepsizes
@@ -1512,23 +1499,24 @@ def estimate_effect(moment_vector,  # noqa: C901
                 hh = hh / con
                 # Calculate an approximate derivative with the new
                 # stepsize
-                a[0, k-1] = ((rcfast(effect + hh * eff_scale,
-                                     simplified_moments) -
-                              rcfast(effect - hh * eff_scale,
-                                     simplified_moments)).item() /
-                             (2.0 * hh))
+                a[0, k - 1] = (
+                    rcfast(effect + hh * eff_scale, simplified_moments)
+                    - rcfast(effect - hh * eff_scale, simplified_moments)
+                ).item() / (2.0 * hh)
                 # Then use Neville's method to estimate the error
                 for m in range(2, k + 1):
-                    a[m - 1, k - 1] = ((a[m - 2, k - 1] *
-                                        fac[m - 2] -
-                                        a[m - 2, k - 2]) /
-                                       (fac[m - 2] - 1.0))
-                errt[0:k - 1] = np.maximum(abs(a[1:k, k - 1] -
-                                               a[0:k - 1, k - 1]),
-                                           abs(a[1:k, k - 1] -
-                                               a[0:k - 1, k - 2]))
-                ierrmin = np.nanargmin(errt[0:k - 1]) if \
-                    any(np.isfinite(errt[0:k - 1])) else 0
+                    a[m - 1, k - 1] = (
+                        a[m - 2, k - 1] * fac[m - 2] - a[m - 2, k - 2]
+                    ) / (fac[m - 2] - 1.0)
+                errt[0 : k - 1] = np.maximum(
+                    abs(a[1:k, k - 1] - a[0 : k - 1, k - 1]),
+                    abs(a[1:k, k - 1] - a[0 : k - 1, k - 2]),
+                )
+                ierrmin = (
+                    np.nanargmin(errt[0 : k - 1])
+                    if any(np.isfinite(errt[0 : k - 1]))
+                    else 0
+                )
                 # If the approximation error is lower than any previous,
                 # use that value
                 if errt[ierrmin] <= err:
@@ -1547,33 +1535,36 @@ def estimate_effect(moment_vector,  # noqa: C901
             # Second, estimate the vector (drc / dmoment_vector)
             for i in range(1, len(moment_vector) + 1):
                 hh = h
-                deps[i-1] = hh * mv_scales[i-1]
-                a[0, 0] = ((rcfun(moment_vector + deps, effect) -
-                            rcfun(moment_vector - deps, effect)).item() /
-                           (2.0 * hh))
+                deps[i - 1] = hh * mv_scales[i - 1]
+                a[0, 0] = (
+                    rcfun(moment_vector + deps, effect)
+                    - rcfun(moment_vector - deps, effect)
+                ).item() / (2.0 * hh)
                 err = big
                 for k in range(2, ntab + 1):
                     hh = hh / con
-                    deps[i-1] = hh * mv_scales[i-1]
-                    a[0, k - 1] = (rcfun(moment_vector + deps,
-                                         effect) -
-                                   rcfun(moment_vector - deps,
-                                         effect)).item() / (2.0 * hh)
+                    deps[i - 1] = hh * mv_scales[i - 1]
+                    a[0, k - 1] = (
+                        rcfun(moment_vector + deps, effect)
+                        - rcfun(moment_vector - deps, effect)
+                    ).item() / (2.0 * hh)
                     for m in range(2, k + 1):
-                        a[m - 1, k - 1] = (a[m - 2, k - 1] * fac[m - 2] -
-                                           a[m - 2, k - 2]) / \
-                                           (fac[m - 2] - 1.0)
-                    errt[0:k - 1] = np.maximum(abs(a[1:k, k - 1] -
-                                                   a[0:k - 1, k - 1]),
-                                               abs(a[1:k, k - 1] -
-                                                   a[0:k - 1, k - 2]))
-                    ierrmin = np.nanargmin(errt[0:k - 1]) if \
-                        any(np.isfinite(errt[0:k - 1])) else 0
+                        a[m - 1, k - 1] = (
+                            a[m - 2, k - 1] * fac[m - 2] - a[m - 2, k - 2]
+                        ) / (fac[m - 2] - 1.0)
+                    errt[0 : k - 1] = np.maximum(
+                        abs(a[1:k, k - 1] - a[0 : k - 1, k - 1]),
+                        abs(a[1:k, k - 1] - a[0 : k - 1, k - 2]),
+                    )
+                    ierrmin = (
+                        np.nanargmin(errt[0 : k - 1])
+                        if any(np.isfinite(errt[0 : k - 1]))
+                        else 0
+                    )
                     if errt[ierrmin] <= err:
                         err = errt[ierrmin]
                         dfridr = a[1 + ierrmin, k - 1]
-                    if abs(a[k - 1, k - 1] - a[k - 2, k - 2]) >= \
-                       (safe * err):
+                    if abs(a[k - 1, k - 1] - a[k - 2, k - 2]) >= (safe * err):
                         break
                 # errmax is the biggest approximation error so far for the
                 # current value of h (relative, as above)
@@ -1598,8 +1589,7 @@ def estimate_effect(moment_vector,  # noqa: C901
         # gradient that we actually need:
         #   deffect/dmoments = -(drc/dmoments)/(drc/deffect)
         # after converting both derivatives back to the original units.
-        effect_estimate[j-1, 1:] = -((dmoments / mv_scales) /
-                                     (deffect / eff_scale))
+        effect_estimate[j - 1, 1:] = -((dmoments / mv_scales) / (deffect / eff_scale))
     return effect_estimate
 
 
@@ -1622,9 +1612,9 @@ def estimate_effect_zhat0(moment_vector, rc_range):
     """
     effect_estimate = np.zeros((2, len(moment_vector) + 1))
     if np.all(np.isfinite(rc_range)):
-        ols = estimate_parameter(effect_ols,
-                                 moment_vector,
-                                 fscale=effect_scale(moment_vector))
+        ols = estimate_parameter(
+            effect_ols, moment_vector, fscale=effect_scale(moment_vector)
+        )
         effect_estimate[0, :] = ols
         effect_estimate[1, :] = ols
     else:
@@ -1633,8 +1623,7 @@ def estimate_effect_zhat0(moment_vector, rc_range):
     return effect_estimate
 
 
-def pole_bounds(bounds, rc_range, effect_inf, effect_segments,
-                simplified_moments):
+def pole_bounds(bounds, rc_range, effect_inf, effect_segments, simplified_moments):
     """Checks whether the bounds on effect are actually effect_inf.
 
     rc(effect) is discontinuous at effect_inf. Usually it goes to
@@ -1695,7 +1684,7 @@ def moment_scales(moment_vector):
     full = np.empty((k, k))
     full[iu] = mvtmp
     means = full[0, :]
-    variances = np.diag(full) - means ** 2
+    variances = np.diag(full) - means**2
     # A variable with zero, negative or non-finite variance (which
     # check_moments should already have caught) gets a scale of one.
     ok = np.isfinite(variances) & (variances > 0.0)
@@ -1722,7 +1711,7 @@ def simplify_moments(moment_vector):
     # pylint: disable=invalid-name
     m = len(moment_vector)
     k = int((np.sqrt(1 + 8 * m) + 1) / 2)
-    assert 2*(m + 1) == k ** 2 + k
+    assert 2 * (m + 1) == k**2 + k
     mvtmp = np.append(1.0, moment_vector)
     xtmp = np.empty((k, k))
     # The array XTMP will contain the full cross-product matrix E(WW')
@@ -1735,36 +1724,34 @@ def simplify_moments(moment_vector):
             h = h + 1
     assert h == (m + 1)
     # The array XX will contain the symmetric matrix E(XX')
-    XX = xtmp[0:(k - 2), 0:(k - 2)]
+    XX = xtmp[0 : (k - 2), 0 : (k - 2)]
     # The array XY will contain the vector E(XY)
-    XY = xtmp[(k - 2), 0:(k - 2)]
+    XY = xtmp[(k - 2), 0 : (k - 2)]
     # The array XZ will contain the vector E(XZ)
-    XZ = xtmp[(k - 1), 0:(k - 2)]
+    XZ = xtmp[(k - 1), 0 : (k - 2)]
     # Now we fill in simplify_moments with the various moments.
     simplified_moments = np.full(6, float("nan"))
     # varY
-    simplified_moments[0] = (moment_vector[m - 3] -
-                             (moment_vector[k - 3]) ** 2)
+    simplified_moments[0] = moment_vector[m - 3] - (moment_vector[k - 3]) ** 2
     # varZ
-    simplified_moments[1] = (moment_vector[m - 1] -
-                             (moment_vector[k - 2]) ** 2)
+    simplified_moments[1] = moment_vector[m - 1] - (moment_vector[k - 2]) ** 2
     # covYZ
-    simplified_moments[2] = (moment_vector[m - 2] -
-                             moment_vector[k - 2]*moment_vector[k - 3])
+    simplified_moments[2] = (
+        moment_vector[m - 2] - moment_vector[k - 2] * moment_vector[k - 3]
+    )
     # The XX matrix could be singular, so catch that exception
     try:
         # Regression coefficients of y and z on X, from E(XX')b = E(XY)
         # and E(XX')g = E(XZ). Solving is more accurate than inverting.
         coefs = np.linalg.solve(XX, np.column_stack((XY, XZ)))
         # varYhat
-        simplified_moments[3] = (XY @ coefs[:, 0] -
-                                 moment_vector[k - 3] ** 2)
+        simplified_moments[3] = XY @ coefs[:, 0] - moment_vector[k - 3] ** 2
         # varZhat
-        simplified_moments[4] = (XZ @ coefs[:, 1] -
-                                 moment_vector[k - 2] ** 2)
+        simplified_moments[4] = XZ @ coefs[:, 1] - moment_vector[k - 2] ** 2
         # covYZhat
-        simplified_moments[5] = (XY @ coefs[:, 1] -
-                                 moment_vector[k - 2] * moment_vector[k - 3])
+        simplified_moments[5] = (
+            XY @ coefs[:, 1] - moment_vector[k - 2] * moment_vector[k - 3]
+        )
     except np.linalg.LinAlgError:
         # These values will return as NaN
         pass
@@ -1776,9 +1763,9 @@ def simplify_moments(moment_vector):
     # but only one happens to have a nonzero coefficient.  I don't know how to
     # handle that case.
     if k == 4:
-        simplified_moments[5] = (np.sign(simplified_moments[5]) *
-                                 np.sqrt(simplified_moments[3] *
-                                         simplified_moments[4]))
+        simplified_moments[5] = np.sign(simplified_moments[5]) * np.sqrt(
+            simplified_moments[3] * simplified_moments[4]
+        )
     return simplified_moments
 
 
@@ -1790,8 +1777,9 @@ def check_moments(moment_vector):
     valid = True
     if not all(np.isfinite(simplified_moments)):
         valid = False
-        if (all(np.isfinite(simplified_moments[0:3])) and
-           all(np.isnan(simplified_moments[4:7]))):
+        if all(np.isfinite(simplified_moments[0:3])) and all(
+            np.isnan(simplified_moments[4:7])
+        ):
             warn("Invalid data: singular X'X matrix.")
         else:
             warn("Invalid data: unknown issue")
@@ -1809,11 +1797,12 @@ def check_moments(moment_vector):
         warn(f"Invalid data: var(zhat) = {simplified_moments[4]} < 0")
     # Allow for rounding error in the covariance checks, relative to the
     # scale of the raw moments E(y^2) and E(z^2)
-    slack = IDENT_TOL * np.sqrt(np.abs(moment_vector[-3] *
-                                       moment_vector[-1]))
+    slack = IDENT_TOL * np.sqrt(np.abs(moment_vector[-3] * moment_vector[-1]))
     if valid:
-        if (np.abs(simplified_moments[2]) >
-           np.sqrt(simplified_moments[0] * simplified_moments[1]) + slack):
+        if (
+            np.abs(simplified_moments[2])
+            > np.sqrt(simplified_moments[0] * simplified_moments[1]) + slack
+        ):
             valid = False
             covyz = np.abs(simplified_moments[2])
             sdyz = np.sqrt(simplified_moments[0] * simplified_moments[1])
@@ -1821,9 +1810,9 @@ def check_moments(moment_vector):
             msg2 = f"> {sdyz} sqrt(var(y)*var(z))"
             warn(msg1 + msg2)
         # I'm not certain this condition can ever be triggered here
-        if np.abs(simplified_moments[5]) > (np.sqrt(simplified_moments[3] *
-                                                    simplified_moments[4]) +
-                                            slack):
+        if np.abs(simplified_moments[5]) > (
+            np.sqrt(simplified_moments[3] * simplified_moments[4]) + slack
+        ):
             valid = False
             covyz = np.abs(simplified_moments[5])
             sdyz = np.sqrt(simplified_moments[3] * simplified_moments[4])
@@ -1831,8 +1820,7 @@ def check_moments(moment_vector):
             msg2 = f" > {sdyz} sqrt(var(yh)*var(zh))"
             warn(msg1 + msg2)
     # Next make sure that the identifying conditions are satisfied.
-    identified = valid and check_identified(moment_vector,
-                                            simplified_moments)
+    identified = valid and check_identified(moment_vector, simplified_moments)
     # var(zhat) = 0 does not prevent identification, but needs special
     # handling (see estimate_model and estimate_effect_zhat0).
     return valid, identified
@@ -1874,9 +1862,13 @@ def rcinf(moment_vector):
     #   var(z) > 0 and that var(z) >= var(zhat) >= 0.
     # This implies that rc_inf >= 0.
     # Special values: If var(zhat) = 0, then rc_inf = +Infinity
-    rc_inf = np.inf if simplified_moments[4] == 0.0 else \
-        np.sqrt(np.maximum(simplified_moments[1] /
-                           simplified_moments[4], 1.0) - 1.0)
+    rc_inf = (
+        np.inf
+        if simplified_moments[4] == 0.0
+        else np.sqrt(
+            np.maximum(simplified_moments[1] / simplified_moments[4], 1.0) - 1.0
+        )
+    )
     return rc_inf
 
 
@@ -1888,8 +1880,11 @@ def effectinf(moment_vector):
     # The check_moments subroutine should ensure that
     # var(zhat) >= 0 and that if var(zhat)=0 -> cov(yhat,zhat)=0.
     # Special values: If var(zhat)=0, then effect_inf = 0/0 = NaN.
-    effect_inf = np.nan if simplified_moments[4] == 0.0 else \
-        simplified_moments[5] / simplified_moments[4]
+    effect_inf = (
+        np.nan
+        if simplified_moments[4] == 0.0
+        else simplified_moments[5] / simplified_moments[4]
+    )
     return effect_inf
 
 
@@ -1909,20 +1904,19 @@ def rcfast(effect, simplified_moments):
     zhat = simplified_moments[4]
     yzhat = simplified_moments[5]
     effect = np.atleast_1d(effect)
-    lf0_num = (yhat -
-               2.0 * effect * yzhat +
-               effect ** 2 * zhat)
-    lf0_denom = (y - yhat -
-                 (2.0) * effect * (yz - yzhat) +
-                 effect ** 2 * (z - zhat))
+    lf0_num = yhat - 2.0 * effect * yzhat + effect**2 * zhat
+    lf0_denom = y - yhat - (2.0) * effect * (yz - yzhat) + effect**2 * (z - zhat)
     lf1_num = yz - yzhat - effect * (z - zhat)
     lf1_denom = yzhat - effect * zhat
-    msk = ((lf0_denom != 0.0) &
-           (lf1_denom != 0.0) &
-           (np.sign(lf0_num) == np.sign(lf0_denom)))
+    msk = (
+        (lf0_denom != 0.0)
+        & (lf1_denom != 0.0)
+        & (np.sign(lf0_num) == np.sign(lf0_denom))
+    )
     rc_fast = np.full(len(effect), np.nan)
-    rc_fast[msk] = ((lf1_num[msk]/lf1_denom[msk]) *
-                    np.sqrt(lf0_num[msk]/lf0_denom[msk]))
+    rc_fast[msk] = (lf1_num[msk] / lf1_denom[msk]) * np.sqrt(
+        lf0_num[msk] / lf0_denom[msk]
+    )
     return rc_fast
 
 
@@ -1944,7 +1938,7 @@ def rcfun(moment_vector, effect):
 
 
 def rc0_fun(moment_vector):
-    """"Calculates rc(0)."""
+    """ "Calculates rc(0)."""
     # rc0 is defined as:
     # (cov(y,z)/cov(yhat,zhat)-1) / sqrt(var(y)/var(yhat)-1)
     # The check_moments subroutine should ensure that
@@ -1958,11 +1952,16 @@ def rc0_fun(moment_vector):
     cov_yz = simplified_moments[2]
     var_yhat = simplified_moments[3]
     cov_yzhat = simplified_moments[5]
-    msk = ((var_y != var_yhat) &
-           (cov_yzhat != 0.0) &
-           (np.sign(var_yhat) == np.sign((var_y - var_yhat))))
-    rcval = (((cov_yz - cov_yzhat)/cov_yzhat) *
-             np.sqrt(var_yhat/(var_y - var_yhat))) if msk else np.nan
+    msk = (
+        (var_y != var_yhat)
+        & (cov_yzhat != 0.0)
+        & (np.sign(var_yhat) == np.sign((var_y - var_yhat)))
+    )
+    rcval = (
+        (((cov_yz - cov_yzhat) / cov_yzhat) * np.sqrt(var_yhat / (var_y - var_yhat)))
+        if msk
+        else np.nan
+    )
     return rcval
 
 
@@ -2006,7 +2005,7 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
     nmax = 10
     ntab = 10
     con = 1.4
-    con2 = con ** 2
+    con2 = con**2
     h = 1.0e-4
     safe = 2.0
     big = 1.0e300
@@ -2019,7 +2018,7 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
         best_errmax = np.inf
         best_gradient = np.zeros(len(moment_vector))
         for n in range(1, nmax + 1):
-            h = 0.1 ** n
+            h = 0.1**n
             errmax = 0.0
             # We are estimating the gradient, i.e., a vector of derivatives
             # the same size as moment_vector
@@ -2036,9 +2035,10 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
                 # natural scale).
                 deps[i - 1] = hh * mv_scales[i - 1]
                 # Calculate the first approximation
-                a[0, 0] = (func(moment_vector + deps) -
-                           func(moment_vector - deps)) / (2.0*hh)
-                dfridr = a[0, 0]   # WORKAROUND
+                a[0, 0] = (func(moment_vector + deps) - func(moment_vector - deps)) / (
+                    2.0 * hh
+                )
+                dfridr = a[0, 0]  # WORKAROUND
                 # The error is assumed to be a big number
                 err = big
                 # Try a total of NTAB different step sizes
@@ -2048,21 +2048,24 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
                     # Set DEPS based on that step size
                     deps[i - 1] = hh * mv_scales[i - 1]
                     # Calculate the approximate derivative for that step size
-                    a[0, j - 1] = (func(moment_vector + deps) -
-                                   func(moment_vector - deps)) / (2.0*hh)
+                    a[0, j - 1] = (
+                        func(moment_vector + deps) - func(moment_vector - deps)
+                    ) / (2.0 * hh)
                     # Next we estimate the approximation error for the current
                     # step size
                     for k in range(2, j + 1):
-                        a[k - 1, j - 1] = (a[k - 2, j - 1] *
-                                           fac[k - 2] -
-                                           a[k - 2, j - 2]) / \
-                                          (fac[k - 2] - 1.0)
-                    errt[0:j - 1] = np.maximum(np.abs(a[1:j, j - 1] -
-                                                      a[0:j - 1, j - 1]),
-                                               np.abs(a[1:j, j - 1] -
-                                                      a[0:j - 1, j - 2]))
-                    ierrmin = np.nanargmin(errt[0:j - 1]) if \
-                        any(np.isfinite(errt[0:j - 1])) else 0
+                        a[k - 1, j - 1] = (
+                            a[k - 2, j - 1] * fac[k - 2] - a[k - 2, j - 2]
+                        ) / (fac[k - 2] - 1.0)
+                    errt[0 : j - 1] = np.maximum(
+                        np.abs(a[1:j, j - 1] - a[0 : j - 1, j - 1]),
+                        np.abs(a[1:j, j - 1] - a[0 : j - 1, j - 2]),
+                    )
+                    ierrmin = (
+                        np.nanargmin(errt[0 : j - 1])
+                        if any(np.isfinite(errt[0 : j - 1]))
+                        else 0
+                    )
                     # If the error is smaller than the lowest previous error,
                     # use that hh
                     if errt[ierrmin] <= err:
@@ -2070,8 +2073,7 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
                         dfridr = a[1 + ierrmin, j - 1]
                     # If the error is much larger than the lowest previous
                     # error, stop
-                    if np.abs(a[j - 1, j - 1] - a[j - 2, j - 2]) >= \
-                       (safe * err):
+                    if np.abs(a[j - 1, j - 1] - a[j - 2, j - 2]) >= (safe * err):
                         break
                 errmax = max(errmax, err / fscale)
                 # Convert the derivative back to the original units
@@ -2086,7 +2088,7 @@ def estimate_parameter(func, moment_vector, fscale=1.0):
         parameter_estimate[1:] = best_gradient
         warn_if_inaccurate(best_errmax, func.__name__)
     else:
-        parameter_estimate[1:] = 0.0   # or change to internal_nan
+        parameter_estimate[1:] = 0.0  # or change to internal_nan
     return parameter_estimate
 
 
@@ -2103,12 +2105,13 @@ def refine_optimum(func, bracket, xopt, xtol=1.0e-10):
     """
     bracket = tuple(float(x) for x in bracket)
     try:
-        result = scipy.optimize.minimize_scalar(func,
-                                                bracket=bracket,
-                                                args=(xopt,),
-                                                method="brent",
-                                                options={"xtol": xtol,
-                                                         "maxiter": 1000})
+        result = scipy.optimize.minimize_scalar(
+            func,
+            bracket=bracket,
+            args=(xopt,),
+            method="brent",
+            options={"xtol": xtol, "maxiter": 1000},
+        )
     except (ValueError, RuntimeError) as err:
         warn(f"Could not refine local optimum of rc(effect): {err}")
         return bracket[1]
@@ -2126,12 +2129,14 @@ def find_root(func, bracket, xopt, xtol):
     if the root is not bracketed or the search fails.
     """
     try:
-        return scipy.optimize.brentq(lambda x: func(x, xopt).item(),
-                                     bracket[0],
-                                     bracket[1],
-                                     xtol=xtol,
-                                     rtol=4.0 * sys.float_info.epsilon,
-                                     maxiter=1000)
+        return scipy.optimize.brentq(
+            lambda x: func(x, xopt).item(),
+            bracket[0],
+            bracket[1],
+            xtol=xtol,
+            rtol=4.0 * sys.float_info.epsilon,
+            maxiter=1000,
+        )
     except (ValueError, RuntimeError) as err:
         warn(f"Could not find root of rc(effect) = rc: {err}")
         return np.nan
@@ -2257,7 +2262,7 @@ def check_covinfo(cov_type, vceadj):
     if not isinstance(vceadj, (float, int)):
         msg = f"vceadj must be a number, is a {type(vceadj)}."
         raise TypeError(msg)
-    if vceadj < 0.:
+    if vceadj < 0.0:
         msg = f"vceadj = {vceadj}, must be non-negative."
         raise ValueError(msg)
 
@@ -2267,7 +2272,7 @@ def check_ci(cilevel, citype=None):
     if not isinstance(cilevel, (float, int)):
         msg = f"cilevel must be a number, is a {type(cilevel)}."
         raise TypeError(msg)
-    if not 0. < cilevel < 100.:
+    if not 0.0 < cilevel < 100.0:
         msg = f"cilevel = {cilevel}, should be between 0 and 100."
         raise ValueError(msg)
     if citype is None:
@@ -2306,21 +2311,19 @@ def check_weights(weights, nrows):
     return None
 
 
-def robust_cov(dat,
-               groupvar=None,
-               weights=None):
+def robust_cov(dat, groupvar=None, weights=None):
     """Estimates cluster-robust covariance metrix"""
     resid = pd.DataFrame(dat - np.average(dat, weights=weights, axis=0))
     if weights is None:
         nobs = len(dat)
-        weights = np.ones(nobs)/nobs
+        weights = np.ones(nobs) / nobs
     else:
-        nobs = sum(weights > 0.)
-        weights = weights/sum(weights)
+        nobs = sum(weights > 0.0)
+        weights = weights / sum(weights)
     umat = (np.asarray(resid).T * weights).T
     if groupvar is None:
         ubarmat = umat
-        dofadj = nobs/(nobs-1)
+        dofadj = nobs / (nobs - 1)
     else:
         ngroups = sum(pd.Series(weights).groupby(groupvar).sum() > 0)
         # Each row's group total of the residuals
@@ -2362,12 +2365,12 @@ class _StataLogFormatter(logging.Formatter):
     as is. Messages must not otherwise contain the word "error".
     """
 
-    PREFIXES = {logging.WARNING: "WARNING: ",
-                logging.ERROR: "FATAL ERROR: "}
+    PREFIXES = {logging.WARNING: "WARNING: ", logging.ERROR: "FATAL ERROR: "}
 
     def format(self, record):
-        return (self.PREFIXES.get(record.levelno, "") +
-                super().format(record).rstrip("\n"))
+        return self.PREFIXES.get(record.levelno, "") + super().format(record).rstrip(
+            "\n"
+        )
 
 
 class _LogFileHandler(logging.FileHandler):
@@ -2456,9 +2459,11 @@ def write_to_logfile(msg, mode="a"):
 
 def version_info():
     """Returns a one-line summary of the rcrbounds and dependency versions."""
-    return (f"rcrbounds {__version__} (Python {platform.python_version()}, "
-            f"numpy {np.__version__}, scipy {scipy.__version__}, "
-            f"pandas {pd.__version__})")
+    return (
+        f"rcrbounds {__version__} (Python {platform.python_version()}, "
+        f"numpy {np.__version__}, scipy {scipy.__version__}, "
+        f"pandas {pd.__version__})"
+    )
 
 
 def start_logfile(logfile):
@@ -2479,21 +2484,20 @@ def read_data(infile):
         die(msg)
     try:
         # Line 1 should be three whitespace delimited numbers
-        line1 = pd.read_csv(infile,
-                            sep=r'\s+',
-                            skiprows=[1, 2],
-                            header=None).values[0, ]
+        line1 = pd.read_csv(infile, sep=r"\s+", skiprows=[1, 2], header=None).values[0,]
         n_moments, n_rc, external_big_number = tuple(line1)
         # Line 2 should be n_moments whitespace delimited numbers
-        moment_vector = pd.read_csv(infile,
-                                    sep=r'\s+',
-                                    skiprows=[0, 2],
-                                    header=None).values[0, ].astype(np.float64)
+        moment_vector = (
+            pd.read_csv(infile, sep=r"\s+", skiprows=[0, 2], header=None)
+            .values[0,]
+            .astype(np.float64)
+        )
         # Lines 3+ should be two whitespace delimited numbers each
-        rc_range = pd.read_csv(infile,
-                               sep=r'\s+',
-                               skiprows=[0, 1],
-                               header=None).values[0, ].astype(np.float64)
+        rc_range = (
+            pd.read_csv(infile, sep=r"\s+", skiprows=[0, 1], header=None)
+            .values[0,]
+            .astype(np.float64)
+        )
     except FileNotFoundError:
         msg = f"infile {infile} not found."
         die(msg)
@@ -2518,15 +2522,14 @@ def read_data(infile):
         msg2 = f"to len(moment_vector) = {len(moment_vector)}."
         warn(msg1 + msg2)
         n_moments = len(moment_vector)
-    if len(rc_range) != 2*n_rc:
-        true_n_rc = int(len(rc_range)/2)
+    if len(rc_range) != 2 * n_rc:
+        true_n_rc = int(len(rc_range) / 2)
         msg1 = f"n_rc reset from {n_rc} "
         msg2 = f"to len(rc_range)/2 = {true_n_rc}."
         warn(msg1 + msg2)
         n_rc = true_n_rc
     check_input_values(n_moments, n_rc, external_big_number)
-    return n_moments, n_rc, external_big_number, \
-        moment_vector, rc_range
+    return n_moments, n_rc, external_big_number, moment_vector, rc_range
 
 
 def check_input_values(n_moments, n_rc, external_big_number):
@@ -2539,7 +2542,7 @@ def check_input_values(n_moments, n_rc, external_big_number):
     assert n_moments >= 9
     #   3. The number of implied explanatory variables must be an integer
     k = int((np.sqrt(9 + 8 * n_moments) - 1) / 2)
-    assert (2 * (n_moments + 1)) == int(k ** 2 + k)
+    assert (2 * (n_moments + 1)) == int(k**2 + k)
     # Check to make sure n_rc is a valid (i.e., positive) value
     #   1. It should be positive.
     assert n_rc > 0
@@ -2593,8 +2596,7 @@ def add_detail_tails(effectvec, rcvec, moment_vector):
     tails = np.geomspace(50.0, inner_max, num=inner_n + 1)[1:]
     if effectmax > 1.0e6:
         outer_n = int(np.ceil(2 * np.log10(effectmax / 1.0e6)))
-        tails = np.append(tails,
-                          np.geomspace(1.0e6, effectmax, num=outer_n + 1)[1:])
+        tails = np.append(tails, np.geomspace(1.0e6, effectmax, num=outer_n + 1)[1:])
     # effectmax itself is already in effectvec
     tails = tails[tails < effectmax]
     tails = np.concatenate([-tails, tails])
@@ -2609,9 +2611,7 @@ def write_details(effectvec, rcvec, detail_file):
     """Outputs effectvec and rcvec to _detail_file."""
     if len(detail_file) > 0:
         try:
-            with open(detail_file,
-                      mode="w",
-                      encoding="utf-8") as d_file:
+            with open(detail_file, mode="w", encoding="utf-8") as d_file:
                 d_file.write("theta, lambda \n")
                 for i, effect in enumerate(effectvec):
                     d_file.write(f"{effect}, {rcvec[i]} \n")
@@ -2639,7 +2639,7 @@ def translate_result(mat, inf=np.inf, nan=np.nan):
     """Translates inf and NaN values (e.g., for passing to Stata)."""
     newmat = np.copy(mat)
     msk1 = np.isinf(newmat)
-    newmat[msk1] = np.sign(newmat[msk1])*inf
+    newmat[msk1] = np.sign(newmat[msk1]) * inf
     msk2 = np.isnan(newmat)
     newmat[msk2] = nan
     return newmat
@@ -2675,39 +2675,36 @@ def stata_exe(argv):
        starting "FATAL ERROR: ". The log file is closed when the
        function returns, even if it raises an exception.
     """
-    (infile0, outfile0, logfile0,
-        detail_file0) = get_command_arguments(argv)
+    (infile0, outfile0, logfile0, detail_file0) = get_command_arguments(argv)
 
     # Start the log file. It is closed at the end even if the run fails,
     # since Stata may run this in a Python session that persists.
     start_logfile(logfile0)
     try:
         # Read in the data from INFILE
-        (external_big_number0, moment_vector0,
-            rc_range0) = read_data(infile0)[2:5]
+        (external_big_number0, moment_vector0, rc_range0) = read_data(infile0)[2:5]
         # Stata passes missing (unbounded) values of lambda as +/- maxdouble().
         # Treat anything beyond external_big_number as infinite.
-        rc_range0 = np.where(np.abs(rc_range0) >= external_big_number0,
-                             np.copysign(np.inf, rc_range0),
-                             rc_range0)
+        rc_range0 = np.where(
+            np.abs(rc_range0) >= external_big_number0,
+            np.copysign(np.inf, rc_range0),
+            rc_range0,
+        )
 
         # Perform the calculations and put the results in result_matrix
-        (result_matrix0, effectvec0, rcvec0) = estimate_model(moment_vector0,
-                                                              rc_range0)
+        (result_matrix0, effectvec0, rcvec0) = estimate_model(moment_vector0, rc_range0)
 
         # Write out the data to OUTFILE. A NaN estimate (model not
         # identified, or empty identified set) is written as "." so that
         # Stata reads it as missing; NaN gradients are written as zero.
-        stata_results = translate_result(result_matrix0,
-                                         inf=external_big_number0,
-                                         nan=0.0)
+        stata_results = translate_result(
+            result_matrix0, inf=external_big_number0, nan=0.0
+        )
         stata_results[np.isnan(result_matrix0[:, 0]), 0] = np.nan
         write_results(stata_results, outfile0)
 
         if detail_file0 != "":
-            (effectvec0, rcvec0) = add_detail_tails(effectvec0,
-                                                    rcvec0,
-                                                    moment_vector0)
+            (effectvec0, rcvec0) = add_detail_tails(effectvec0, rcvec0, moment_vector0)
             write_details(effectvec0, rcvec0, detail_file0)
     except RCRFatalError:
         raise

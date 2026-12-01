@@ -1,6 +1,7 @@
 """
 TEST_WD.PY Unit tests for write_details()
 """
+
 import os
 import sys
 import tempfile
@@ -18,7 +19,7 @@ def test_wd_basic():
     effectvec = np.zeros(3)
     rcvec = np.zeros(3)
     with tempfile.TemporaryDirectory() as tmp:
-        detfile = os.path.join(tmp, 'pdet.txt')
+        detfile = os.path.join(tmp, "pdet.txt")
         assert not os.path.exists(detfile)
         write_details(effectvec, rcvec, detfile)
         assert os.path.exists(detfile)
@@ -48,7 +49,7 @@ def test_wd_badfolder():
         write_details(effectvec, rcvec, "nonexistent-path-name/pout.txt")
 
 
-@pytest.mark.skipif(sys.platform != 'win32', reason="Windows test")
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows test")
 def test_wd_illegalname():
     """warn and continue if illegal file name"""
     effectvec = np.zeros(3)

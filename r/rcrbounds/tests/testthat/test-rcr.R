@@ -311,6 +311,37 @@ test_that("rcr works with cluster option", {
   )
 })
 
+test_that("rcr finds cluster variable in data", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  result1 <- rcr(f1, testdata, cluster = testdata$TCHID)
+  result2 <- rcr(f1, testdata, cluster = TCHID)
+  expect_equal(coef(result2), coef(result1))
+  expect_equal(vcov(result2), vcov(result1))
+})
+
+test_that("rcr subsets cluster variable with the data", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  keep <- testdata$Free_Lunch > 0
+  result1 <- rcr(f1, testdata[keep, ], cluster = TCHID)
+  result2 <- rcr(f1, testdata, cluster = TCHID, subset = Free_Lunch > 0)
+  expect_equal(coef(result2), coef(result1))
+  expect_equal(vcov(result2), vcov(result1))
+  expect_equal(result2$cluster, testdata$TCHID[keep])
+  testdata$SAT[1:3] <- NA
+  result3 <- rcr(f1, testdata[-(1:3), ], cluster = TCHID)
+  result4 <- rcr(f1, testdata, cluster = TCHID, na.action = na.omit)
+  expect_equal(coef(result4), coef(result3))
+  expect_equal(vcov(result4), vcov(result3))
+})
+
 test_that("rcr works with rc_range option", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

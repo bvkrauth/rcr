@@ -71,7 +71,8 @@ install_rcrpy <- function(pip=TRUE,
 #' @param weights An optional vector of weights to be used in the fitting
 #'        process.
 #' @param cluster An optional vector defining groups for cluster-robust
-#'        covariance matrix estimation.
+#'        covariance matrix estimation. Like `weights`, it is looked up
+#'        first in `data`, and is subject to `subset` and `na.action`.
 #' @param na.action An optional function which indicates what should happen when
 #'        the data contain `NA`s. The default is set by the `na.action` setting
 #'        of options, and is `na.fail` if that is unset. The ‘factory-fresh’
@@ -163,6 +164,9 @@ rcr <- function(formula,
     stop("Invalid RCR formula: need at least one control variable")
   }
   weights <- stats::model.weights(mf)
+  # Take cluster from the model frame, so that it is looked up in data
+  # and has the same subset and missing-value handling as the other variables
+  cluster <- mf[["(cluster)"]]
   if (is.null(cluster)) {
     cov_type <- "nonrobust"
   } else {

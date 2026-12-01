@@ -41,7 +41,8 @@ to be used in the fitting process.}
 process.}
 
 \item{cluster}{An optional vector defining groups for cluster-robust
-covariance matrix estimation.}
+covariance matrix estimation. Like \code{weights}, it is looked up
+first in \code{data}, and is subject to \code{subset} and \code{na.action}.}
 
 \item{na.action}{An optional function which indicates what should happen when
 the data contain \code{NA}s. The default is set by the \code{na.action} setting

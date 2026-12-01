@@ -1,0 +1,15 @@
+bibentry(
+  bibtype = "Article",
+  title = "Bounding a linear causal effect using relative correlation restrictions",
+  author = person("Brian", "Krauth"),
+  journal = "Journal of Econometric Methods",
+  year = "2016",
+  volume = "5",
+  number = "1",
+  pages = "117--141",
+  textVersion = paste(
+    "Krauth, B. (2016).",
+    "Bounding a linear causal effect using relative correlation restrictions.",
+    "Journal of Econometric Methods 5(1): 117-141."
+  )
+)

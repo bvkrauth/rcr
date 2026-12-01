@@ -1,0 +1,40 @@
+# rcrbounds 1.0.0
+
+First release on CRAN.
+
+## Breaking changes
+
+* `summary()` labels its test statistics "z value" and "Pr(>|z|)" rather
+  than "t value" and "Pr(>|t|)", since the p-values are based on the
+  normal distribution.
+* `confint()` labels its columns as `stats::confint()` does (for example
+  "2.5 %" rather than "2.5  %").
+* `plot()` stops with an error if the result has no Python object (it was
+  estimated with `pyobj = FALSE`, or loaded from a file), rather than
+  re-estimating the model.
+* `install_rcrpy()` now takes `pip` and `...`, which are passed on to
+  `reticulate::py_install()`, instead of `method` and `conda`.
+
+## New features and improvements
+
+* The package declares its Python requirement with
+  `reticulate::py_require()`, so reticulate sets up a Python environment
+  with the rcrbounds Python package automatically. `install_rcrpy()` is now
+  needed only by users who manage their own Python environment. This
+  requires reticulate 1.41 or later.
+* `rcr()` checks its formula and `rc_range` and gives clear error messages.
+* `confint()` and `summary()` check `level` and `citype`. In particular,
+  `level = 95` is now an error rather than a table of `NaN`.
+
+## Bug fixes
+
+* `cluster` is now evaluated like `weights`: it can name a column of
+  `data`, and it is subject to `subset` and `na.action`. Before,
+  `cluster = id` failed unless `id` existed outside `data`, and clustering
+  failed whenever observations were dropped.
+* The Imbens-Manski confidence interval no longer becomes `(-Inf, Inf)`
+  when the standard errors are zero.
+
+# rcrbounds 0.2.0
+
+* Development version, installed from GitHub.

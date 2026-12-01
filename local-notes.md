@@ -19,6 +19,51 @@ Workflow:
   - Install the released distribution.
   - Run the full set of install tests on the released distribution.
 
+## Keeping up with new Python and package versions
+
+Most of this is automatic:
+
+- On the 1st of each month, GitHub reruns the full test suite on `master`
+  against the latest releases of Python's packages
+  (`.github/workflows/test-python-package.yml`). It also runs the tests
+  against pre-release packages and the next Python version, still in
+  development (`.github/workflows/test-upcoming.yml`).
+- If a scheduled run fails, it opens a GitHub issue titled
+  "Scheduled CI failure: ..." (or comments on the open one). A failure in
+  "Test Upcoming Releases" is an early warning: something will break when
+  that version is released, so there is usually time to fix it.
+- GitHub pauses scheduled workflows in a public repository after 60 days
+  with no activity, and sends an email. To restart them, go to the Actions
+  tab, select each workflow, and click "Enable workflow".
+- Dependabot opens a pull request to `devel` when a GitHub Action used in
+  the workflows has a new version (`.github/dependabot.yml`).
+
+Once a year, ideally in the fall after the new Python version comes out in
+October:
+
+1. Add the new Python version to the test matrix in
+   `test-python-package.yml`, and move `test-upcoming.yml` on to the next
+   development version (the `python-version` in both of its jobs).
+2. Drop Python versions that have reached end of life (see
+   <https://devguide.python.org/versions/>). Raise `requires-python` in
+   `python/pyproject.toml`, and raise the dependency lower bounds there and
+   in the "oldest" job of `test-python-package.yml` to match. The scientific
+   packages follow <https://scientific-python.org/specs/spec-0000/>, which
+   is a good guide to reasonable lower bounds.
+3. Update the lint tools: run `pre-commit autoupdate` from the repo root,
+   and update the pinned pylint and pre-commit versions in
+   `.pre-commit-config.yaml` and `.github/workflows/lint.yml`. Fix any new
+   lint findings.
+4. Check the Actions tab for warnings (such as deprecated runner images) and
+   merge any open Dependabot pull requests.
+5. If anything changed in `rcrbounds.py`, release new Python and Stata
+   distributions (see below). Users only get a fix through a release: the R
+   package installs rcrbounds from PyPI, and the Stata package includes its
+   own copy of `rcrbounds.py`.
+
+Don't add upper bounds to the dependency versions (such as `pandas<3`). They
+stop rcrbounds from being installed alongside newer packages.
+
 ## Python version
 
 ### Local testing and linting for Python

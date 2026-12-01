@@ -81,14 +81,20 @@ abbreviations of the function/feature under test (e.g. `test_em.py` → `estimat
 `test_rc.py` → `read_data`/`rc_*`). Tests that use the example data read the local copy
 `python/testing/rcr_example.dta`, and fall back to downloading it from `sfu.ca` only if that file is missing.
 
-CI runs on pushes, pull requests and manual dispatch:
+CI runs on pushes, pull requests, manual dispatch, and monthly on `master` (scheduled runs
+open a GitHub issue if they fail):
 - `.github/workflows/test-python-package.yml` runs pytest on Windows/macOS/Linux across
   Python 3.10, 3.12 and 3.15, plus one job on Python 3.10 with the oldest supported
   dependency versions (the lower bounds in `pyproject.toml`; keep the two in sync).
   The Ubuntu/Python 3.12 job also measures coverage and fails if it drops below
   `fail_under` in `[tool.coverage.report]`.
-- `.github/workflows/lint.yml` runs `pre-commit run --all-files` (ruff check, ruff format, the
-  Stata copy check, and pylint, all pinned) on Ubuntu/Python 3.13.
+- `.github/workflows/test-upcoming.yml` (monthly, manual, and on PRs that change it) runs pytest against
+  pre-release dependencies and the next, in-development Python version, as an early warning.
+- `.github/workflows/lint.yml` runs `pre-commit run --all-files --hook-stage manual` (ruff check,
+  ruff format, the Stata copy check, and pylint, all pinned) on Ubuntu/Python 3.13.
+- `.github/dependabot.yml` keeps the GitHub Actions versions up to date.
+- `local-notes.md` has a yearly maintenance checklist (new Python versions, lower bounds, lint
+  tool pins).
 
 `testing/test_script.py` runs `rcrbounds.py` as a script, the way Stata calls it, for both copies.
 

@@ -24,7 +24,7 @@ LazyData: true
 Roxygen: list(markdown = TRUE)
 Imports: 
     Formula,
-    reticulate
+    reticulate (>= 1.41)
 Config/reticulate:
   list(
     packages = list(

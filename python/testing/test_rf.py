@@ -266,13 +266,17 @@ def test_rf_clust_and_wt(endog, exog, clusters, weights):
     # Values updated when data centering was added (issue #11); the
     # lambdaInf row moved by up to 5e-6 in absolute terms, toward a
     # high-precision check of var(lambdaInf) = 650.23965.
-    truecov = np.array([[6.50239675e+02,  1.07844519e+02, -9.32223494e+02,
-                         -1.31752968e-01, -2.38992019e+01],
-                        [1.07844519e+02,  9.97990718e+03, -4.14671277e+03,
+    # Values updated again when numerical derivatives were made
+    # scale-aware: cov(rcInf, effectInf) and cov(rcInf, effectL)
+    # moved by about 5e-6 in relative terms, to within 1e-9 of a
+    # high-precision check (107.8446392463 and -0.1317523671).
+    truecov = np.array([[6.50239675e+02,  1.07844639e+02, -9.32223494e+02,
+                         -1.31752367e-01, -2.38992019e+01],
+                        [1.07844639e+02,  9.97990718e+03, -4.14671277e+03,
                          2.72173699e+01, -6.49984264e+01],
                         [-9.32223494e+02, -4.14671277e+03,  2.95964718e+03,
                          -1.76052641e+01,  5.18035061e+01],
-                        [-1.31752968e-01,  2.72173699e+01, -1.76052641e+01,
+                        [-1.31752367e-01,  2.72173699e+01, -1.76052641e+01,
                          2.18090187e+00,  1.96384166e+00],
                         [-2.38992019e+01, -6.49984264e+01,  5.18035061e+01,
                          1.96384166e+00,  3.39851221e+00]])
@@ -300,6 +304,36 @@ def test_rf_shift_invariant(dat, rcr_formula, shift):
         shifted = RCR(endog, exog).fit()
     assert shifted.params == pytest.approx(base.params, rel=1e-8)
     assert shifted.cov_params == pytest.approx(base.cov_params, rel=1e-6)
+
+
+@pytest.mark.parametrize("var,scale", [("SAT", 1.0e-4),
+                                       ("SAT", 1.0e4),
+                                       ("Small_Class", 1.0e-4),
+                                       ("Small_Class", 10.0),
+                                       ("Small_Class", 1.0e4),
+                                       ("Teacher_Experience", 1.0e-6),
+                                       ("Teacher_Experience", 1.0e6)])
+def test_rf_scale_invariant(dat, rcr_formula, var, scale):
+    """estimates and standard errors change in the expected way when a
+    variable is rescaled"""
+    # pylint: disable=no-member
+    endog, exog = patsy.dmatrices(rcr_formula, dat)
+    base = RCR(endog, exog).fit()
+    scaled_dat = dat.copy()
+    scaled_dat[var] = scaled_dat[var] * scale
+    endog, exog = patsy.dmatrices(rcr_formula, scaled_dat)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        scaled = RCR(endog, exog).fit()
+    # rcInf and rc0 are unit-free; effectInf, effectL and effectH are
+    # in units of the outcome per unit of the treatment
+    effect_factor = {"SAT": scale, "Small_Class": 1.0 / scale}.get(var, 1.0)
+    factor = np.array([1.0, effect_factor, 1.0, effect_factor,
+                       effect_factor])
+    assert scaled.params == pytest.approx(base.params * factor, rel=1e-8)
+    assert scaled.cov_params == pytest.approx(base.cov_params *
+                                              np.outer(factor, factor),
+                                              rel=1e-6)
 
 
 @pytest.mark.parametrize("rc_range,flip", [((-np.inf, 0.0), 1.0),

@@ -38,6 +38,9 @@ jobs:
   dev-python:
     # The next Python version, still in development. PyPI rarely has wheels
     # for it yet, so the scientific packages come from their nightly builds.
+    # Building them from source doesn't work on the runner, so until wheels
+    # exist (usually from the beta releases in May) the job only notes that
+    # and passes; it doesn't open an issue every month.
     name: test (next Python version)
     runs-on: ubuntu-latest
     steps:
@@ -48,13 +51,20 @@ jobs:
         python-version: "3.16"
         allow-prereleases: true
     - name: Install package and nightly dependencies
-      run: >
-        python -m pip install --pre
-        --extra-index-url https://pypi.anaconda.org/scientific-python-nightly-wheels/simple
-        "./python[test]"
-    - name: Show installed versions
-      run: python -m pip list
+      id: install
+      run: |
+        if python -m pip install --pre --only-binary=:all: \
+            --extra-index-url https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
+            numpy pandas scipy statsmodels matplotlib pytest patsy pytest-cov
+        then
+          python -m pip install --no-deps ./python
+          python -m pip list
+        else
+          echo "::notice::No wheels yet for every dependency on this Python version; tests skipped."
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+        fi
     - name: Test with pytest
+      if: ${{ steps.install.outputs.skip != 'true' }}
       working-directory: python
       run: python -m pytest
 

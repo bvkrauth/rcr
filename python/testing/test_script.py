@@ -52,3 +52,28 @@ def test_script_run(tmp_path, true_result, copy):
         log = file.read()
     assert "error" not in log.lower()
     assert log.splitlines()[-1] == "RCR successfully concluded."
+
+
+def test_script_without_optional_packages(tmp_path, true_result):
+    """the script runs with only numpy, pandas and scipy, as Stata requires"""
+    infile = os.path.join(FIXTURE_DIR, "testin1.txt")
+    outfile = os.path.join(tmp_path, "out.txt")
+    logfile = os.path.join(tmp_path, "log.txt")
+    # Setting a module to None in sys.modules makes importing it fail
+    code = (
+        "import runpy, sys\n"
+        "for name in ('statsmodels', 'matplotlib', 'patsy'):\n"
+        "    sys.modules[name] = None\n"
+        f"sys.argv = [{SCRIPTS['python']!r}, {infile!r}, {outfile!r}, {logfile!r}]\n"
+        f"runpy.run_path({SCRIPTS['python']!r}, run_name='__main__')\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert np.loadtxt(outfile) == pytest.approx(true_result, rel=1e-4, abs=1e-4)

@@ -47,12 +47,11 @@ import pandas as pd
 import scipy.optimize
 import scipy.stats
 
-try:
-    import statsmodels.iolib as si
-    import statsmodels.iolib.summary as su
-    import matplotlib.pyplot as plt
-except ImportError:
-    pass
+# statsmodels and matplotlib are imported only where they are used, in
+# RCRResults.summary() and RCRResults.rcrplot(). Stata runs this file as a
+# script without installing rcrbounds, and requires only numpy, pandas and
+# scipy, so the script must not need the other two. This also keeps
+# startup fast and away from any graphics backend.
 
 # Local application imports
 # (none)
@@ -790,6 +789,9 @@ class RCRResults:
             xgrid = xlim
         rcvals, effectvals = self.model.rcvals(effectvals=xgrid, add_effectinf=True)
         if ax is None:
+            # pylint: disable-next=import-outside-toplevel
+            import matplotlib.pyplot as plt
+
             ax = plt.gca()
             ax.clear()
         ax.plot(effectvals, rcvals, label=flabel, color=fcolor)
@@ -856,7 +858,10 @@ class RCRResults:
         statsmodels.iolib.summary.Summary object.
 
         """
-        # pylint: disable=too-many-locals
+        # pylint: disable=too-many-locals,import-outside-toplevel
+        import statsmodels.iolib as si
+        import statsmodels.iolib.summary as su
+
         if citype is None:
             citype = self.model.citype
         if cilevel is None:

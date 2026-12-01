@@ -41,7 +41,7 @@ is a list containing the following components:
 \item{\code{call}}{the matched call.}
 \item{\code{terms}}{the terms object used.}
 \item{\code{coefficients}}{a matrix of coefficient estimates, standard errors,
-t-statistics and p-values}
+z-statistics and p-values}
 \item{\code{cov.unscaled}}{the estimated covariance matrix for \code{coefficients}}
 \item{\code{effect_ci}}{the confidence interval for the causal effect}
 \item{\code{citype}}{the confidence interval type used for \code{effect_ci}}

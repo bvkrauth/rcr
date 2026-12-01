@@ -765,7 +765,7 @@ test_that("summary method works with default options", {
     colnames(result$coefficients),
     c(
       "Estimate", "Std. Error",
-      "t value", "Pr(>|t|)"
+      "z value", "Pr(>|z|)"
     )
   )
   expect_equal(
@@ -867,7 +867,7 @@ test_that("print.summary.rcr works with default options", {
     "rcr(formula = f1, data = testdata)",            
     "",           
     "Coefficients:",
-    "          Estimate Std. Error t value Pr(>|t|)",
+    "          Estimate Std. Error z value Pr(>|z|)",
     "rcInf        12.31      2.098   5.867 4.44e-09",
     "effectInf     8.17     30.607   0.267 7.90e-01",
     "rc0          28.94    108.519   0.267 7.90e-01",

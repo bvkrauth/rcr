@@ -425,7 +425,7 @@ confint.rcr <- function(object,
 #'   \item{`call`}{the matched call.}
 #'   \item{`terms`}{the terms object used.}
 #'   \item{`coefficients`}{a matrix of coefficient estimates, standard errors,
-#'         t-statistics and p-values}
+#'         z-statistics and p-values}
 #'   \item{`cov.unscaled`}{the estimated covariance matrix for `coefficients`}
 #'   \item{`effect_ci`}{the confidence interval for the causal effect}
 #'   \item{`citype`}{the confidence interval type used for `effect_ci`}
@@ -457,8 +457,8 @@ summary.rcr <- function(object,
   colnames(result$coefficients) <- c(
     "Estimate",
     "Std. Error",
-    "t value",
-    "Pr(>|t|)"
+    "z value",
+    "Pr(>|z|)"
   )
   result$cov.unscaled <- object$cov.unscaled
   result$effect_ci <- confint.rcr(object,

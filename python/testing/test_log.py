@@ -1,7 +1,6 @@
 """
 TEST_LOG.PY Tests for the contents and handling of the Stata log file
 """
-import configparser
 import logging
 import os
 import re
@@ -166,10 +165,12 @@ def test_log_stata_exe_unexpected(tmp_path, monkeypatch, infile):
 def test_version():
     """__version__ matches the package metadata"""
     assert re.fullmatch(r"\d+\.\d+\.\d+.*", rcrbounds.__version__)
-    cfg = configparser.ConfigParser()
-    cfg.read(os.path.join(os.path.dirname(rcrbounds.__file__), "setup.cfg"))
-    if cfg.has_option("metadata", "version"):
-        assert cfg["metadata"]["version"] == "attr: rcrbounds.__version__"
+    pyproject = os.path.join(os.path.dirname(rcrbounds.__file__),
+                             "pyproject.toml")
+    if os.path.exists(pyproject):
+        with open(pyproject, encoding="utf-8") as file:
+            text = file.read()
+        assert 'version = {attr = "rcrbounds.__version__"}' in text
     try:
         installed = metadata.version("rcrbounds")
     except metadata.PackageNotFoundError:

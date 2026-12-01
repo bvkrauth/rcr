@@ -67,7 +67,8 @@ Lint checks are defined in `.pre-commit-config.yaml` at the repo root: ruff (rep
 same rules: pycodestyle, pyflakes, complexity ≤ 10, line length 88), `ruff format` (code is
 formatted by the tool, not by hand), a check that `stata/rcrbounds.py` is identical to
 `python/rcrbounds.py`, and pylint. Run `pre-commit install` once to run them on
-every commit. pylint runs from your environment, so install it alongside the package.
+every commit. pre-commit installs every hook's tools in its own environments, pylint
+included, so the hooks also work from GUI clients such as GitHub Desktop.
 
 Packaging metadata is all in `python/pyproject.toml` (PEP 621); the version is read from
 `__version__` in `rcrbounds.py`. Deprecation warnings triggered by `rcrbounds` itself are

@@ -13,7 +13,7 @@ repos:
     hooks:
       - id: stata-copy
         name: stata/rcrbounds.py is a copy of python/rcrbounds.py
-        language: system
+        language: python
         entry: >-
           python -c "import filecmp, sys;
           sys.exit(0 if filecmp.cmp('python/rcrbounds.py', 'stata/rcrbounds.py', shallow=False)
@@ -21,10 +21,21 @@ repos:
         files: rcrbounds\.py$
         pass_filenames: false
       - id: pylint
-        # Uses the pylint installed in your environment (pinned in CI), since
-        # it needs rcrbounds and its dependencies to check imports.
+        # pre-commit installs pylint and rcrbounds' dependencies (needed to
+        # check imports) in its own environment, so the hook works whether or
+        # not your virtual environment is active (e.g. from GitHub Desktop).
+        # Keep these pins in step with python/pyproject.toml.
         name: pylint
-        language: system
-        entry: pylint --rcfile=python/.pylintrc
+        language: python
+        entry: pylint --rcfile=python/.pylintrc --source-roots=python
+        additional_dependencies:
+          - pylint==4.1.5
+          - numpy
+          - pandas
+          - scipy
+          - statsmodels
+          - matplotlib
+          - patsy
+          - pytest
         files: ^python/.*\.py$
         types: [python]

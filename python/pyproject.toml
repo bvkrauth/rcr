@@ -37,12 +37,15 @@ version = {attr = "rcrbounds.__version__"}
 [tool.pytest.ini_options]
 testpaths = ["testing"]
 filterwarnings = [
-    "ignore::UserWarning",
     # Deprecations triggered by rcrbounds itself (e.g. pandas or numpy
     # deprecations) fail the tests, so CI catches them before the
     # deprecated feature is removed.
     "error::DeprecationWarning:rcrbounds",
     "error::FutureWarning:rcrbounds",
+    # rcrbounds reports numerical trouble through UserWarnings, so an
+    # unexpected one fails the test. Tests that expect a warning check for
+    # it with pytest.warns.
+    "error::UserWarning:rcrbounds",
 ]
 
 [tool.coverage.run]

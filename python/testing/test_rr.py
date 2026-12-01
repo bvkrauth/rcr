@@ -117,9 +117,26 @@ def test_rr_bciimbensmanski(results):
 
 
 def test_rr_bcibad(results):
-    """incorrectly-named confidence interval, should return NaN"""
-    ci1 = results.effect_ci(citype="Some Unsupported Type")
-    assert np.all(np.isnan(ci1))
+    """incorrectly-named confidence interval, should raise exception"""
+    # This used to return NaN
+    with pytest.raises(ValueError, match="Unsupported CI type"):
+        results.effect_ci(citype="Some Unsupported Type")
+
+
+@pytest.mark.parametrize("cilevel", [0, 100, 120])
+def test_rr_bcibadlevel(results, cilevel):
+    """confidence level outside (0, 100), should raise exception"""
+    with pytest.raises(ValueError, match="between 0 and 100"):
+        results.effect_ci(cilevel=cilevel)
+    with pytest.raises(ValueError, match="between 0 and 100"):
+        results.params_ci(cilevel=cilevel)
+
+
+def test_rr_bcidefault(model):
+    """effect_ci() uses the model's citype and cilevel by default"""
+    results = model.fit(citype="Imbens-Manski", cilevel=90)
+    assert np.array_equal(results.effect_ci(),
+                          results.effect_ci_imbensmanski(cilevel=90))
 
 
 def test_rr_testeffect(results):

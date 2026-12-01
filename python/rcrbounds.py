@@ -61,6 +61,10 @@ LOGFILE = None
 DERIV_TOL = 1.0e-6
 DERIV_WARN_TOL = 0.01
 
+# Relative tolerance used by check_identified() when checking whether a
+# variance is zero.
+IDENT_TOL = 1.0e-10
+
 # Class definitions
 
 
@@ -208,10 +212,10 @@ class RCR:
                  groupvar=None):
         """Constructs the RCR object."""
         # pylint: disable=too-many-arguments
-        self.endog = np.asarray(endog)
+        self.endog = as_numeric_array(endog, "endog")
         check_endog(self.endog)
         nrows = self.endog.shape[0]
-        self.exog = np.asarray(exog)
+        self.exog = as_numeric_array(exog, "exog")
         check_exog(self.exog, nrows)
         if weights is None:
             self.weights = None
@@ -221,17 +225,17 @@ class RCR:
             self.weights_name = get_column_names(weights,
                                                  default_names="(no name)")
             check_weights(self.weights, nrows)
-            self.nobs = sum(weights > 0)
+            self.nobs = int(np.sum(self.weights > 0))
         if groupvar is not None:
             self.groupvar = np.asarray(groupvar)
             self.groupvar_name = get_column_names(groupvar,
                                                   default_names="(no name)")
-            if weights is None:
-                grp = pd.Series(np.ones(nrows)).groupby(groupvar).sum() > 0
-                self.ngroups = sum(grp)
-            else:
-                grp = pd.Series(weights).groupby(groupvar).sum() > 0
-                self.ngroups = sum(grp)
+            check_groupvar(self.groupvar, nrows)
+            # Use the arrays rather than the original objects, so that
+            # pandas index labels cannot misalign weights and groups
+            wts = np.ones(nrows) if self.weights is None else self.weights
+            grp = pd.Series(wts).groupby(self.groupvar).sum() > 0
+            self.ngroups = int(np.sum(grp))
         else:
             self.groupvar = None
         endog_names_default = ["y", "treatment"]
@@ -239,7 +243,7 @@ class RCR:
                                             default_names=endog_names_default)
         exog_names_default = ["x" + str(x) for
                               x in
-                              list(range(1, exog.shape[1]))]
+                              list(range(1, self.exog.shape[1]))]
         exog_names_default = ["Intercept"] + exog_names_default
         self.exog_names = get_column_names(exog,
                                            default_names=exog_names_default)
@@ -532,7 +536,7 @@ class RCRResults:
 
     def effect_ci(self,
                   cilevel=None,
-                  citype="conservative"):
+                  citype=None):
         """
         Calculates asymptotic confidence intervals for the RCR causal effect.
 
@@ -554,17 +558,26 @@ class RCRResults:
         Returns
         -------
         a length-2 ndarrray representing the confidence interval
+
+        Raises
+        ------
+        ValueError
+            if citype is not one of the supported types, or cilevel is
+            not strictly between 0 and 100.
         """
+        if cilevel is None:
+            cilevel = self.model.cilevel
+        if citype is None:
+            citype = self.model.citype
+        check_ci(cilevel, citype)
         if citype == "conservative":
             effect_ci = self.effect_ci_conservative(cilevel=cilevel)
         elif citype == "upper":
             effect_ci = self.effect_ci_upper(cilevel=cilevel)
         elif citype == "lower":
             effect_ci = self.effect_ci_lower(cilevel=cilevel)
-        elif citype == "Imbens-Manski":
-            effect_ci = self.effect_ci_imbensmanski(cilevel=cilevel)
         else:
-            effect_ci = np.array([np.nan, np.nan])
+            effect_ci = self.effect_ci_imbensmanski(cilevel=cilevel)
         return effect_ci
 
     def effect_ci_conservative(self, cilevel=None):
@@ -1652,9 +1665,13 @@ def check_moments(moment_vector):
     if simplified_moments[4] < 0.0:
         valid = False
         warn(f"Invalid data: var(zhat) = {simplified_moments[4]} < 0")
+    # Allow for rounding error in the covariance checks, relative to the
+    # scale of the raw moments E(y^2) and E(z^2)
+    slack = IDENT_TOL * np.sqrt(np.abs(moment_vector[-3] *
+                                       moment_vector[-1]))
     if valid:
         if (np.abs(simplified_moments[2]) >
-           np.sqrt(simplified_moments[0] * simplified_moments[1])):
+           np.sqrt(simplified_moments[0] * simplified_moments[1]) + slack):
             valid = False
             covyz = np.abs(simplified_moments[2])
             sdyz = np.sqrt(simplified_moments[0] * simplified_moments[1])
@@ -1662,8 +1679,9 @@ def check_moments(moment_vector):
             msg2 = f"> {sdyz} sqrt(var(y)*var(z))"
             warn(msg1 + msg2)
         # I'm not certain this condition can ever be triggered here
-        if np.abs(simplified_moments[5]) > np.sqrt(simplified_moments[3] *
-                                                   simplified_moments[4]):
+        if np.abs(simplified_moments[5]) > (np.sqrt(simplified_moments[3] *
+                                                    simplified_moments[4]) +
+                                            slack):
             valid = False
             covyz = np.abs(simplified_moments[5])
             sdyz = np.sqrt(simplified_moments[3] * simplified_moments[4])
@@ -1671,23 +1689,39 @@ def check_moments(moment_vector):
             msg2 = f" > {sdyz} sqrt(var(yh)*var(zh))"
             warn(msg1 + msg2)
     # Next make sure that the identifying conditions are satisfied.
-    identified = valid
-    if valid:
-        if simplified_moments[0] == 0.0:
-            identified = False
-            warn("Model not identified: var(y) = 0")
-        if simplified_moments[1] == 0.0:
-            identified = False
-            warn("Model not identified: var(z) = 0")
-        if simplified_moments[3] == 0.0:
-            identified = False
-            warn("Model not identified: var(yhat) = 0")
-        if simplified_moments[3] == simplified_moments[0]:
-            identified = False
-            warn("Model not identified: y is an exact linear function of X")
+    identified = valid and check_identified(moment_vector,
+                                            simplified_moments)
     # var(zhat) = 0 does not prevent identification, but needs special
     # handling (see estimate_model and estimate_effect_zhat0).
     return valid, identified
+
+
+def check_identified(moment_vector, simplified_moments):
+    """Checks the identifying conditions for valid moments.
+
+    Variances are calculated as differences of moments, so with
+    floating-point data a variance that is zero in theory is usually a
+    small number (positive or negative) instead. Each check therefore
+    allows a small relative tolerance, IDENT_TOL.
+    """
+    # pylint: disable=invalid-name
+    m = len(moment_vector)
+    var_y, var_z, _, var_yhat = simplified_moments[0:4]
+    identified = True
+    # E(y^2) and E(z^2) are the scale for var(y) and var(z)
+    if var_y <= IDENT_TOL * abs(moment_vector[m - 3]):
+        identified = False
+        warn("Model not identified: var(y) = 0")
+    if var_z <= IDENT_TOL * abs(moment_vector[m - 1]):
+        identified = False
+        warn("Model not identified: var(z) = 0")
+    if identified and var_yhat <= IDENT_TOL * var_y:
+        identified = False
+        warn("Model not identified: var(yhat) = 0")
+    if identified and var_y - var_yhat <= IDENT_TOL * var_y:
+        identified = False
+        warn("Model not identified: y is an exact linear function of X")
+    return identified
 
 
 def rcinf(moment_vector):
@@ -2122,6 +2156,29 @@ def check_rc(rc_range):
         raise ValueError(msg1 + msg2)
 
 
+def as_numeric_array(arr, name):
+    """Converts an array_like object to a float ndarray."""
+    try:
+        return np.asarray(arr, dtype=float)
+    except (TypeError, ValueError) as err:
+        msg = f"{name} must contain only numbers."
+        raise TypeError(msg) from err
+
+
+def check_groupvar(groupvar, nrows):
+    """Checks that groupvar is valid."""
+    if groupvar.ndim != 1:
+        msg1 = "groupvar must be a 1-d array"
+        msg2 = f" but is a {groupvar.ndim}-d array."
+        raise TypeError(msg1 + msg2)
+    if len(groupvar) != nrows:
+        msg = f"len(groupvar) = {len(groupvar)} but nrows = {nrows}."
+        raise TypeError(msg)
+    if np.any(pd.isna(groupvar)):
+        msg = "groupvar contains missing values."
+        raise ValueError(msg)
+
+
 def check_endog(endog):
     """Checks that endog is valid."""
     assert isinstance(endog, np.ndarray)
@@ -2131,8 +2188,11 @@ def check_endog(endog):
         raise TypeError(msg1 + msg2)
     if endog.shape[1] != 2:
         msg1 = "endog should have 2 columns"
-        msg2 = f"and has {endog.shape[1]} column(s)."
+        msg2 = f" and has {endog.shape[1]} column(s)."
         raise TypeError(msg1 + msg2)
+    if not np.all(np.isfinite(endog)):
+        msg = "endog contains missing (NaN) or infinite values."
+        raise ValueError(msg)
 
 
 def check_exog(exog, nrows):
@@ -2149,6 +2209,9 @@ def check_exog(exog, nrows):
         msg1 = f"endog has {nrows} rows"
         msg2 = f" and exog has {exog.shape[0]} rows."
         raise TypeError(msg1 + msg2)
+    if not np.all(np.isfinite(exog)):
+        msg = "exog contains missing (NaN) or infinite values."
+        raise ValueError(msg)
     if any(exog[:, 0] != 1.0):
         msg = "first column of exog must be an intercept"
         raise ValueError(msg)
@@ -2172,7 +2235,7 @@ def check_ci(cilevel, citype=None):
     if not isinstance(cilevel, (float, int)):
         msg = f"cilevel must be a number, is a {type(cilevel)}."
         raise TypeError(msg)
-    if cilevel < 0.:
+    if not 0. < cilevel < 100.:
         msg = f"cilevel = {cilevel}, should be between 0 and 100."
         raise ValueError(msg)
     if citype is None:
@@ -2201,6 +2264,9 @@ def check_weights(weights, nrows):
         raise TypeError(msg)
     if not all(np.isfinite(weights)):
         msg = "all weights must be finite."
+        raise ValueError(msg)
+    if np.any(weights < 0):
+        msg = "weights cannot be negative."
         raise ValueError(msg)
     if sum(weights) <= 0:
         msg = "weights must sum to a positive number."

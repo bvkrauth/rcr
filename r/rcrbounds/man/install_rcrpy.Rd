@@ -30,7 +30,7 @@ reticulate does so automatically the first time it is needed.
 
 Use \code{install_rcrpy()} only if you manage your own Python environment,
 for example one selected with the \code{RETICULATE_PYTHON} environment
-variable or with \code{\link[reticulate:use_virtualenv]{reticulate::use_virtualenv()}}. Run it once for that
+variable or with \code{\link[reticulate:use_python]{reticulate::use_virtualenv()}}. Run it once for that
 environment, before calling \code{\link[=rcr]{rcr()}}.
 }
 \seealso{

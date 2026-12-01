@@ -28,7 +28,8 @@ remotes::install_github("bvkrauth/rcr/r/rcrbounds")
 The package needs Python (3.11 or later). The first time you use it,
 reticulate sets up a Python environment with the rcrbounds Python package,
 which may take a minute. If you prefer to manage your own Python
-environment, see `?install_rcrpy`.
+environment, install the package into it with
+`reticulate::py_install("rcrbounds")`.
 
 ## Usage
 

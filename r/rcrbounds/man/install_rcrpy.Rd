@@ -2,7 +2,7 @@
 % Please edit documentation in R/rcr.R
 \name{install_rcrpy}
 \alias{install_rcrpy}
-\title{Install rcrbounds Python package}
+\title{Install rcrbounds Python package (deprecated)}
 \usage{
 install_rcrpy(pip = TRUE, ...)
 }
@@ -19,21 +19,20 @@ from the Conda repositories.}
 call to \code{\link[reticulate:py_install]{reticulate::py_install()}}, usually \code{NULL}.
 }
 \description{
-\code{install_rcrpy()} installs the rcrbounds Python package from the
-Python Package Index (PyPI) into a Python environment of your choice.
+\code{install_rcrpy()} is deprecated and will be removed in a future version.
+The rcrbounds R package now asks reticulate to provide a Python
+environment with the rcrbounds Python package (see
+\code{\link[reticulate:py_require]{reticulate::py_require()}}), and reticulate does so automatically the
+first time it is needed, so most users do not need to install anything.
 }
 \details{
-Most users do not need this function. By default, the rcrbounds R
-package asks reticulate to provide a Python environment with the
-rcrbounds Python package (see \code{\link[reticulate:py_require]{reticulate::py_require()}}), and
-reticulate does so automatically the first time it is needed.
-
-Use \code{install_rcrpy()} only if you manage your own Python environment,
-for example one selected with the \code{RETICULATE_PYTHON} environment
-variable or with \code{\link[reticulate:use_virtualenv]{reticulate::use_virtualenv()}}. Run it once for that
-environment, before calling \code{\link[=rcr]{rcr()}}.
+If you manage your own Python environment, for example one selected with
+the \code{RETICULATE_PYTHON} environment variable or with
+\code{\link[reticulate:use_virtualenv]{reticulate::use_virtualenv()}}, install the rcrbounds Python package into
+it with \code{reticulate::py_install("rcrbounds")}, which is what
+\code{install_rcrpy()} does.
 }
 \seealso{
-\code{\link[=rcr]{rcr()}} to estimate an RCR model,
-\code{\link[reticulate:py_install]{reticulate::py_install()}} which this function wraps.
+\code{\link[reticulate:py_install]{reticulate::py_install()}}, which replaces this function.
 }
+\keyword{internal}

@@ -29,8 +29,20 @@ save_png <- function(code, width = 400, height = 400) {
   path
 }
 
-test_that("install_rcrpy produces expected results", {
-  skip("not yet tested")
+test_that("install_rcrpy is deprecated and calls py_install", {
+  args <- NULL
+  local_mocked_bindings(
+    py_install = function(...) {
+      args <<- list(...)
+      invisible(NULL)
+    },
+    .package = "reticulate"
+  )
+  expect_warning(
+    install_rcrpy(envname = "myenv"),
+    regexp = "deprecated"
+  )
+  expect_equal(args, list("rcrbounds", pip = TRUE, envname = "myenv"))
 })
 
 test_that("rcr works with default options", {

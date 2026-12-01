@@ -45,6 +45,27 @@ test_that("install_rcrpy is deprecated and calls py_install", {
   expect_equal(args, list("rcrbounds", pip = TRUE, envname = "myenv"))
 })
 
+test_that("check_rcrpy_version accepts supported versions only", {
+  local_mocked_bindings(
+    import = function(module, ...) {
+      list(version = function(name) mock_version)
+    },
+    .package = "reticulate"
+  )
+  local_mocked_bindings(py_exe = function() "python", .package = "reticulate")
+  old_checked <- rcrbounds:::rcrpy_state$checked
+  for (mock_version in c(rcrbounds:::rcrpy_version_min, "3.99.0")) {
+    assign("checked", FALSE, envir = rcrbounds:::rcrpy_state)
+    expect_true(rcrbounds:::check_rcrpy_version())
+  }
+  for (mock_version in c("2.0.0", "3.0.0", rcrbounds:::rcrpy_version_max)) {
+    assign("checked", FALSE, envir = rcrbounds:::rcrpy_state)
+    expect_error(rcrbounds:::check_rcrpy_version(),
+                 regexp = "rcrbounds Python package")
+  }
+  assign("checked", old_checked, envir = rcrbounds:::rcrpy_state)
+})
+
 test_that("rcr works with default options", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

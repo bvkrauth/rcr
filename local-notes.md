@@ -359,11 +359,17 @@ are automatically generated and should be left as they are.
 
 To update the R program:
 
-1. Update the documentation by executing:  
+1. If the Python package has changed since the last R release, release the
+   Python package to PyPI first (see "Creating a Python distribution").
+2. Set `rcrpy_version_min` near the top of `R/rcr.R`, and the matching
+   version in `SystemRequirements` in `DESCRIPTION`, to the latest Python
+   release. CI tests the R package against both that release (from PyPI) and
+   the Python code in the repository.
+3. Update the documentation by executing:  
    `devtools::document()`
-2. Update the version number in `DESCRIPTION`.
-3. Update the year in `LICENSE` and `LICENSE.md`.
-4. Test the package by executing:  
+4. Update the version number in `DESCRIPTION`.
+5. Update the year in `LICENSE` and `LICENSE.md`.
+6. Test the package by executing:  
    `devtools::test()`
-5. Check the package by executing:  
+7. Check the package by executing:  
    `devtools::check()`

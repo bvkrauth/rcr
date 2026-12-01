@@ -24,6 +24,10 @@ First release on CRAN.
   own Python environment can install the package with
   `reticulate::py_install("rcrbounds")`. This requires reticulate 1.41 or
   later.
+* The package declares which versions of the rcrbounds Python package it
+  supports (currently >= 3.0.1 and < 4.0), and gives a clear error if an
+  unsupported version is installed in a Python environment you manage
+  yourself.
 * `rcr()` checks its formula and `rc_range` and gives clear error messages.
 * `confint()` and `summary()` check `level` and `citype`. In particular,
   `level = 95` is now an error rather than a table of `NaN`.

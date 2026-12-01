@@ -18,15 +18,20 @@ on:
 
 jobs:
   check:
-    name: R CMD check (${{ matrix.os }}, R ${{ matrix.r }})
+    name: R CMD check (${{ matrix.os }}, R ${{ matrix.r }}, rcrbounds ${{ matrix.rcrbounds }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         r: [release]
+        # "repo" is the Python module in this commit; "oldest" is the oldest
+        # release on PyPI that the R package declares it supports
+        # (rcrpy_version_min in r/rcrbounds/R/rcr.R)
+        rcrbounds: [repo]
         include:
-          - {os: ubuntu-latest, r: oldrel-1}
-          - {os: ubuntu-latest, r: devel}
+          - {os: ubuntu-latest, r: oldrel-1, rcrbounds: repo}
+          - {os: ubuntu-latest, r: devel, rcrbounds: repo}
+          - {os: ubuntu-latest, r: release, rcrbounds: oldest}
     runs-on: ${{ matrix.os }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -42,12 +47,20 @@ jobs:
         cache: pip
         cache-dependency-path: python/pyproject.toml
     - name: Install the Python module from this commit
-      # Test against the Python code in this commit, not the PyPI release,
-      # and point reticulate at that Python.
+      # Test against the Python code in this commit, not the PyPI release
+      if: ${{ matrix.rcrbounds == 'repo' }}
+      shell: bash
+      run: python -m pip install ./python
+    - name: Install the oldest supported Python module from PyPI
+      if: ${{ matrix.rcrbounds == 'oldest' }}
       shell: bash
       run: |
-        python -m pip install ./python
-        echo "RETICULATE_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+        version=$(sed -n 's/^rcrpy_version_min <- "\(.*\)"$/\1/p' r/rcrbounds/R/rcr.R)
+        test -n "$version"
+        python -m pip install "rcrbounds==$version"
+    - name: Point reticulate at this Python
+      shell: bash
+      run: echo "RETICULATE_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
     - name: Set up R
       uses: r-lib/actions/setup-r@v2
       with:

@@ -16,7 +16,8 @@ Description: Estimates bounds on a linear causal effect under a
 License: MIT + file LICENSE
 URL: https://github.com/bvkrauth/rcr
 BugReports: https://github.com/bvkrauth/rcr/issues
-SystemRequirements: Python (>= 3.11) with the rcrbounds module
+SystemRequirements: Python (>= 3.11) with the rcrbounds module (>= 3.0.1,
+    < 4.0)
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

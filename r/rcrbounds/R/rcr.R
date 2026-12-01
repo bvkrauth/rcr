@@ -1,15 +1,56 @@
 # Reference to the rcrbounds Python module (initialized in .onLoad)
 rcrpy <- NULL
 
+# Supported versions of the rcrbounds Python package: at least
+# rcrpy_version_min (the oldest release this version of the R package is
+# tested against, in CI) and below rcrpy_version_max (the next major
+# release, which may change the API). Raise rcrpy_version_min to the
+# latest Python release before each R release.
+rcrpy_version_min <- "3.0.1"
+rcrpy_version_max <- "4.0"
+
+# Whether the installed Python package has been checked (see
+# check_rcrpy_version)
+rcrpy_state <- new.env(parent = emptyenv())
+rcrpy_state$checked <- FALSE
+
 .onLoad <- function(libname, pkgname) {
   # Declare the Python requirement; unless the user has chosen a Python
   # environment, reticulate provides one with rcrbounds installed
-  reticulate::py_require("rcrbounds>=3.0")
+  reticulate::py_require(paste0(
+    "rcrbounds>=", rcrpy_version_min,
+    ",<", rcrpy_version_max
+  ))
   # Delay loading so that Python starts only when it is first needed,
   # and the user can still choose a Python environment before that
   rcrpy <<- reticulate::import("rcrbounds", delay_load = TRUE)
 }
 
+
+# py_require() enforces the supported versions only when reticulate sets
+# up the Python environment itself. Check the version once per session,
+# so that users with their own Python environment get a clear message.
+check_rcrpy_version <- function() {
+  if (rcrpy_state$checked) {
+    return(invisible(TRUE))
+  }
+  # Older releases of the Python package have no __version__ attribute,
+  # so ask the package metadata instead
+  version <- reticulate::import("importlib.metadata")$version("rcrbounds")
+  version <- package_version(version)
+  if (version < rcrpy_version_min || version >= rcrpy_version_max) {
+    stop(paste0(
+      "rcrbounds needs version >=", rcrpy_version_min, ",<",
+      rcrpy_version_max, " of the rcrbounds Python package, but version ",
+      version, " is installed in the Python environment in use (",
+      reticulate::py_exe(), "). Install a supported version with ",
+      "reticulate::py_install(\"rcrbounds>=", rcrpy_version_min, ",<",
+      rcrpy_version_max, "\")."
+    ))
+  }
+  rcrpy_state$checked <- TRUE
+  invisible(TRUE)
+}
 
 #' Install rcrbounds Python package (deprecated)
 #'
@@ -270,6 +311,7 @@ rcr_fit <- function(endog,
                     vceadj = 1.0,
                     citype = "conservative",
                     cilevel = 95) {
+  check_rcrpy_version()
   if (!is.null(weights)) {
     weights <- reticulate::np_array(weights)
   }

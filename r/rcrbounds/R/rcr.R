@@ -7,6 +7,7 @@
 rcrpy <- NULL
 
 .onLoad <- function(libname, pkgname) {
+  reticulate::py_require("rcrbounds")
   # use superassignment to update global reference to rcrbounds
   rcrpy <<- reticulate::import("rcrbounds", delay_load = TRUE)
 }

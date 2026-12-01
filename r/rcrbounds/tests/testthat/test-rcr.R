@@ -1,7 +1,25 @@
+# Most tests need the rcrbounds Python module, and are skipped if it
+# cannot be loaded (as on CRAN). Set RCRBOUNDS_REQUIRE_PYTHON=true (as CI
+# does) to make them fail instead, so that a broken Python setup cannot
+# pass unnoticed.
 skip_if_no_rcrpy <- function() {
   have_rcrpy <- reticulate::py_module_available("rcrbounds")
-  if (!have_rcrpy)
+  if (!have_rcrpy) {
+    if (isTRUE(as.logical(Sys.getenv("RCRBOUNDS_REQUIRE_PYTHON")))) {
+      stop("rcrbounds Python module not available for testing")
+    }
     testthat::skip("rcrbounds Python module not available for testing")
+  }
+}
+# The PNG snapshots depend on the platform's fonts and graphics device,
+# so they are compared only on the developer's machine. On CI the plots
+# are still drawn, which checks that plot() runs without error.
+expect_plot_snapshot <- function(path, name) {
+  if (isTRUE(as.logical(Sys.getenv("CI")))) {
+    expect_true(file.exists(path))
+  } else {
+    expect_snapshot_file(path, name = name)
+  }
 }
 save_png <- function(code, width = 400, height = 400) {
   path <- tempfile(fileext = ".png")
@@ -10,9 +28,6 @@ save_png <- function(code, width = 400, height = 400) {
   code
   path
 }
-
-path <- save_png(plot(1:5))
-path
 
 test_that("install_rcrpy produces expected results", {
   skip("not yet tested")
@@ -882,7 +897,7 @@ test_that("plot method works with default options", {
   )
   announce_snapshot_file(name = "plt.png")
   path <- save_png(plot(rcr1))
-  expect_snapshot_file(path, name = "plt.png")
+  expect_plot_snapshot(path, name = "plt.png")
 })
 
 
@@ -898,11 +913,11 @@ test_that("plot method works with xlim and ylim options", {
   # Test 1: narrow xlim; rcInf and effectInf disappear
   announce_snapshot_file(name = "plt-xlim1.png")
   path <- save_png(plot(rcr1, xlim = c(5, 6)))
-  expect_snapshot_file(path, name = "plt-xlim1.png")
+  expect_plot_snapshot(path, name = "plt-xlim1.png")
   # Test 2: slightly narrower ylim
   announce_snapshot_file(name = "plt-ylim1.png")
   path <- save_png(plot(rcr1, ylim = c(-40, 100)))
-  expect_snapshot_file(path, name = "plt-ylim1.png")
+  expect_plot_snapshot(path, name = "plt-ylim1.png")
 })
 
 test_that("plot method works with col and lty options", {
@@ -917,11 +932,11 @@ test_that("plot method works with col and lty options", {
   # Test 1: colors
   announce_snapshot_file(name = "plt-col1.png")
   path <- save_png(plot(rcr1, col = c("blue", "green", "red")))
-  expect_snapshot_file(path, name = "plt-col1.png")
+  expect_plot_snapshot(path, name = "plt-col1.png")
   # Test 2: line types
   announce_snapshot_file(name = "plt-lty1.png")
   path <- save_png(plot(rcr1, lty = c("dashed", "dotted", "solid")))
-  expect_snapshot_file(path, name = "plt-lty1.png")
+  expect_plot_snapshot(path, name = "plt-lty1.png")
 })
 
 
@@ -942,7 +957,7 @@ test_that("plot method works with label options", {
     main = "Main title",
     sub = "subtitle"
   ))
-  expect_snapshot_file(path, name = "plt-lab1.png")
+  expect_plot_snapshot(path, name = "plt-lab1.png")
 })
 
 

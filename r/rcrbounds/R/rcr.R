@@ -154,7 +154,8 @@ rcr <- function(formula,
   mt_z <- stats::delete.response(stats::terms(formula, data = data, rhs = 2))
   exog <- stats::model.matrix(mt_z, mf, contrasts)
   endog <- cbind(y, x)
-  if (NCOL(y) != 1){
+  # NCOL(NULL) is 1, so check for a missing outcome separately
+  if (is.null(y) || NCOL(y) != 1) {
     stop("Invalid RCR formula: need exactly one outcome variable")
   }
   if (NCOL(x) != 1){

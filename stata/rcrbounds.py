@@ -883,10 +883,12 @@ class RCRResults:
         outmat["ciH"] = params_ci[1, :]
         effect_ci = self.effect_ci(cilevel=cilevel, citype=citype)
         ncontrols = self.model.exog.shape[1] - 1
+        # One timestamp, so the date and time can't straddle midnight
+        now = datetime.now()
         table1data = [
             [self.model.depvar, self.model.treatvar],
-            [datetime.now().strftime("%a, %d %b %Y"), self.model.rc_range[0]],
-            [datetime.now().strftime("%H:%M:%S"), self.model.rc_range[1]],
+            [now.strftime("%a, %d %b %Y"), self.model.rc_range[0]],
+            [now.strftime("%H:%M:%S"), self.model.rc_range[1]],
             [self.model.nobs, ncontrols],
             [self.model.cov_type, self.model.vceadj],
         ]

@@ -1,6 +1,7 @@
 """
 TEST_CM.PY: Unit tests for check_moments()
 """
+
 import numpy as np
 import pytest
 
@@ -87,7 +88,7 @@ def test_cm_varzneg():
 
 def test_cm_varyhatzero():
     """valid but not identified if var(yhat) = 0"""
-    moment_vector = np.array([0, 0, 0, 1, 0., 0.5, 1, 0.5, 1.0])
+    moment_vector = np.array([0, 0, 0, 1, 0.0, 0.5, 1, 0.5, 1.0])
     with pytest.warns(UserWarning, match="Model not identified:"):
         result = check_moments(moment_vector)
     assert result == (True, False)

@@ -1,6 +1,7 @@
 """
 TEST_LOG.PY Tests for the contents and handling of the Stata log file
 """
+
 import logging
 import os
 import re
@@ -10,8 +11,15 @@ from importlib import metadata
 import pytest
 
 import rcrbounds
-from rcrbounds import (die, get_logfile, set_logfile, start_logfile,
-                       stata_exe, warn, write_to_logfile)
+from rcrbounds import (
+    die,
+    get_logfile,
+    set_logfile,
+    start_logfile,
+    stata_exe,
+    warn,
+    write_to_logfile,
+)
 
 
 def read_lines(fname):
@@ -58,10 +66,12 @@ def test_log_format(logfile):
     with pytest.raises(RuntimeError):
         die("cannot go on\n")
     lines = read_lines(logfile)[2:]
-    assert lines == ["plain message",
-                     "another message",
-                     "WARNING: something odd",
-                     "FATAL ERROR: cannot go on"]
+    assert lines == [
+        "plain message",
+        "another message",
+        "WARNING: something odd",
+        "FATAL ERROR: cannot go on",
+    ]
 
 
 def test_log_mode_w(logfile):
@@ -78,8 +88,9 @@ def test_log_detached(logfile):
     start_logfile(logfile)
     set_logfile(None)
     assert get_logfile() is None
-    assert not any(isinstance(h, logging.FileHandler)
-                   for h in rcrbounds.LOGGER.handlers)
+    assert not any(
+        isinstance(h, logging.FileHandler) for h in rcrbounds.LOGGER.handlers
+    )
     write_to_logfile("after")
     with pytest.warns(UserWarning):
         warn("after")
@@ -94,8 +105,12 @@ def test_log_switch(tmp_path, logfile):
     write_to_logfile("to other")
     assert "to other" in read_lines(other)
     assert "to other" not in read_lines(logfile)
-    assert len([h for h in rcrbounds.LOGGER.handlers
-                if isinstance(h, logging.FileHandler)]) == 1
+    assert (
+        len(
+            [h for h in rcrbounds.LOGGER.handlers if isinstance(h, logging.FileHandler)]
+        )
+        == 1
+    )
 
 
 def test_log_quiet_library(capsys):
@@ -151,8 +166,10 @@ def test_log_stata_exe_fails(tmp_path):
 
 def test_log_stata_exe_unexpected(tmp_path, monkeypatch, infile):
     """an unexpected exception is logged as a fatal error and re-raised"""
+
     def boom(*args):
         raise ValueError("boom")
+
     monkeypatch.setattr(rcrbounds, "estimate_model", boom)
     outfile = os.path.join(tmp_path, "out.txt")
     logfile = os.path.join(tmp_path, "log.txt")
@@ -165,8 +182,7 @@ def test_log_stata_exe_unexpected(tmp_path, monkeypatch, infile):
 def test_version():
     """__version__ matches the package metadata"""
     assert re.fullmatch(r"\d+\.\d+\.\d+.*", rcrbounds.__version__)
-    pyproject = os.path.join(os.path.dirname(rcrbounds.__file__),
-                             "pyproject.toml")
+    pyproject = os.path.join(os.path.dirname(rcrbounds.__file__), "pyproject.toml")
     if os.path.exists(pyproject):
         with open(pyproject, encoding="utf-8") as file:
             text = file.read()
@@ -175,8 +191,10 @@ def test_version():
         installed = metadata.version("rcrbounds")
     except metadata.PackageNotFoundError:
         pytest.skip("rcrbounds is not installed")
-    if os.path.dirname(rcrbounds.__file__) != os.path.dirname(
-            os.path.abspath(__file__)).rsplit(os.sep, 1)[0]:
+    if (
+        os.path.dirname(rcrbounds.__file__)
+        != os.path.dirname(os.path.abspath(__file__)).rsplit(os.sep, 1)[0]
+    ):
         pytest.skip("testing a different copy of rcrbounds")
     assert installed == rcrbounds.__version__
 
@@ -185,8 +203,9 @@ def test_log_not_left_open(logfile):
     """the log file is closed between messages (so Windows can delete it)"""
     start_logfile(logfile)
     write_to_logfile("a message")
-    handler = [h for h in rcrbounds.LOGGER.handlers
-               if isinstance(h, logging.FileHandler)][0]
+    handler = [
+        h for h in rcrbounds.LOGGER.handlers if isinstance(h, logging.FileHandler)
+    ][0]
     assert handler.stream is None
     os.remove(logfile)
     write_to_logfile("after removal")

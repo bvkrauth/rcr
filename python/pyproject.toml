@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest", "patsy"]
+test = ["pytest", "patsy", "pytest-cov"]
 
 [project.urls]
 Homepage = "https://github.com/bvkrauth/rcr"
@@ -43,4 +43,17 @@ filterwarnings = [
     # deprecated feature is removed.
     "error::DeprecationWarning:rcrbounds",
     "error::FutureWarning:rcrbounds",
+]
+
+[tool.coverage.run]
+source = ["rcrbounds"]
+
+[tool.coverage.report]
+# CI fails if line coverage of rcrbounds.py drops below this. It was 97%
+# when the gate was added; the slack allows for platform-specific skips.
+fail_under = 95
+show_missing = true
+exclude_also = [
+    'if __name__ == "__main__":',
+    "except ImportError:",
 ]

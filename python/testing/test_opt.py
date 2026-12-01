@@ -1,12 +1,19 @@
 """
 TEST_OPT.PY: Unit tests for refine_optimum() and find_root()
 """
+
 import numpy as np
 import pytest
 
-from rcrbounds import (refine_optimum, find_root, estimate_effect_segments,
-                       estimate_effect, simplify_moments, rcfast,
-                       scalar_rcfast)
+from rcrbounds import (
+    refine_optimum,
+    find_root,
+    estimate_effect_segments,
+    estimate_effect,
+    simplify_moments,
+    rcfast,
+    scalar_rcfast,
+)
 
 
 def quadratic(x, xopt):
@@ -16,7 +23,7 @@ def quadratic(x, xopt):
 
 def cubic(x, xopt):
     """x^3 - xopt, as a 1-element array like rc_minus_rc"""
-    return np.atleast_1d(x ** 3 - xopt)
+    return np.atleast_1d(x**3 - xopt)
 
 
 def test_ro_basic():
@@ -59,7 +66,6 @@ def test_opt_realdata(moment_vector):
     assert rc_opt >= scalar_rcfast(local_opt - step, simplified_moments)
     assert rc_opt >= scalar_rcfast(local_opt + step, simplified_moments)
     # The lower bound for rc_range = [0, 1] solves rc(effect) = 1
-    effect_l = estimate_effect(moment_vector, np.array([0.0, 1.0]),
-                               segments)[0, 0]
+    effect_l = estimate_effect(moment_vector, np.array([0.0, 1.0]), segments)[0, 0]
     rc_l = rcfast(effect_l, simplified_moments)[0]
     assert rc_l == pytest.approx(1.0, abs=1e-12)

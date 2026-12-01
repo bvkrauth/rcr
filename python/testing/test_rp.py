@@ -1,6 +1,7 @@
 """
 TEST_RP.PY: Unit tests for rcrplot() method
 """
+
 import numpy as np
 import pytest
 
@@ -12,17 +13,16 @@ def test_rp_basic(results):
     test_ax = results.rcrplot()
     assert type(test_ax).__name__ == "Axes"
     assert test_ax.get_title() == ""
-    assert test_ax.get_xlabel() == 'Effect ($\\beta_x$)'
-    assert test_ax.get_ylabel() == 'Relative correlation ($\\lambda$)'
-    flabel = '$\\lambda(\\beta_x)$ function'
+    assert test_ax.get_xlabel() == "Effect ($\\beta_x$)"
+    assert test_ax.get_ylabel() == "Relative correlation ($\\lambda$)"
+    flabel = "$\\lambda(\\beta_x)$ function"
     assert test_ax.get_legend_handles_labels()[1][0] == flabel
     assert test_ax.get_xlim() == (-55.0, 55.0)
-    assert test_ax.get_ylim() == pytest.approx((-209.92807503735216,
-                                                398.0573074081345))
+    assert test_ax.get_ylim() == pytest.approx((-209.92807503735216, 398.0573074081345))
     assert np.all(test_ax.get_lines()[0].get_xdata() == effectvals)
-    assert np.all(np.logical_or(test_ax.get_lines()[0].get_ydata() ==
-                                rcvals,
-                                np.isnan(rcvals)))
+    assert np.all(
+        np.logical_or(test_ax.get_lines()[0].get_ydata() == rcvals, np.isnan(rcvals))
+    )
     assert test_ax.get_legend() is None
     test_ax.clear()
 
@@ -31,13 +31,12 @@ def test_rp_xlim1(results):
     """plot rcr function with alternate xlim (pair)"""
     xlim = (0, 6)
     effectvals = np.linspace(xlim[0], xlim[1], 100)
-    rcvals, effectvals = results.model.rcvals(effectvals,
-                                              add_effectinf=True)
+    rcvals, effectvals = results.model.rcvals(effectvals, add_effectinf=True)
     test_ax = results.rcrplot(xlim=xlim)
     assert np.all(test_ax.get_lines()[0].get_xdata() == effectvals)
-    assert np.all(np.logical_or(test_ax.get_lines()[0].get_ydata() ==
-                                rcvals,
-                                np.isnan(rcvals)))
+    assert np.all(
+        np.logical_or(test_ax.get_lines()[0].get_ydata() == rcvals, np.isnan(rcvals))
+    )
     test_ax.clear()
 
 
@@ -45,13 +44,12 @@ def test_rp_xlim2(results):
     """plot rcr function with alternate xlim (sequence)"""
     xlim = (0, 5, 6)
     effectvals = np.asarray(xlim)
-    rcvals, effectvals = results.model.rcvals(effectvals,
-                                              add_effectinf=True)
+    rcvals, effectvals = results.model.rcvals(effectvals, add_effectinf=True)
     test_ax = results.rcrplot(xlim=xlim)
     assert np.all(test_ax.get_lines()[0].get_xdata() == effectvals)
-    assert np.all(np.logical_or(test_ax.get_lines()[0].get_ydata() ==
-                                rcvals,
-                                np.isnan(rcvals)))
+    assert np.all(
+        np.logical_or(test_ax.get_lines()[0].get_ydata() == rcvals, np.isnan(rcvals))
+    )
     test_ax.clear()
 
 
@@ -66,7 +64,7 @@ def test_rp_ylim(results):
 def test_rp_tsline(results):
     """plot rcr function with optional effectinf line"""
     test_ax = results.rcrplot(tsline=True)
-    assert test_ax.get_legend_handles_labels()[1][1] == '$\\beta_x^{\\infty}$'
+    assert test_ax.get_legend_handles_labels()[1][1] == "$\\beta_x^{\\infty}$"
     assert test_ax.get_lines()[1].get_xdata() == [results.params[1]] * 2
     assert test_ax.get_lines()[1].get_ydata() == [0, 1]
     test_ax.clear()
@@ -75,10 +73,9 @@ def test_rp_tsline(results):
 def test_rp_lsline(results):
     """plot rcr function with optional rcinf line"""
     test_ax = results.rcrplot(lsline=True)
-    assert test_ax.get_legend_handles_labels()[1][1] == '$\\lambda^{\\infty}$'
+    assert test_ax.get_legend_handles_labels()[1][1] == "$\\lambda^{\\infty}$"
     assert np.all(test_ax.get_lines()[1].get_xdata() == [0, 1])
-    assert np.all(test_ax.get_lines()[1].get_ydata() ==
-                  [results.params[0]] * 2)
+    assert np.all(test_ax.get_lines()[1].get_ydata() == [results.params[0]] * 2)
     test_ax.clear()
 
 
@@ -91,24 +88,28 @@ def test_rp_idset(results):
 
 def test_rp_setlab(results):
     """plot rcr function with labels set by hand"""
-    test_ax = results.rcrplot(tsline=True,
-                              lsline=True,
-                              idset=True,
-                              title="TITLE",
-                              xlabel="XLABEL",
-                              ylabel="YLABEL",
-                              flabel="FLABEL",
-                              tslabel="TSLABEL",
-                              lslabel="LSLABEL",
-                              idlabels=("ID0", "ID1"))
+    test_ax = results.rcrplot(
+        tsline=True,
+        lsline=True,
+        idset=True,
+        title="TITLE",
+        xlabel="XLABEL",
+        ylabel="YLABEL",
+        flabel="FLABEL",
+        tslabel="TSLABEL",
+        lslabel="LSLABEL",
+        idlabels=("ID0", "ID1"),
+    )
     assert test_ax.get_title() == "TITLE"
     assert test_ax.get_xlabel() == "XLABEL"
     assert test_ax.get_ylabel() == "YLABEL"
-    assert test_ax.get_legend_handles_labels()[1] == ['FLABEL',
-                                                      'TSLABEL',
-                                                      'LSLABEL',
-                                                      'ID0',
-                                                      'ID1']
+    assert test_ax.get_legend_handles_labels()[1] == [
+        "FLABEL",
+        "TSLABEL",
+        "LSLABEL",
+        "ID0",
+        "ID1",
+    ]
     test_ax.clear()
 
 

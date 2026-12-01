@@ -4,23 +4,30 @@ TEST_INV.PY: Invariance tests for RCR estimates
 Each test changes the data in a way that should leave the results
 unchanged, or change them in a known way, and checks that they do.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from rcrbounds import RCR
 
-CONTROLS = ["White_Asian", "Girl", "Free_Lunch", "White_Teacher",
-            "Teacher_Experience", "Masters_Degree"]
+CONTROLS = [
+    "White_Asian",
+    "Girl",
+    "Free_Lunch",
+    "White_Teacher",
+    "Teacher_Experience",
+    "Masters_Degree",
+]
 
 
 def fit(dat, controls=None, **kwargs):
     """fit the example model to dat"""
     if controls is None:
         controls = CONTROLS
-    exog = np.column_stack([np.ones(len(dat))] +
-                           [dat[var].to_numpy(dtype=float)
-                            for var in controls])
+    exog = np.column_stack(
+        [np.ones(len(dat))] + [dat[var].to_numpy(dtype=float) for var in controls]
+    )
     endog = dat[["SAT", "Small_Class"]].to_numpy(dtype=float)
     return RCR(endog, exog, **kwargs).fit()
 
@@ -55,8 +62,7 @@ def test_inv_duplicate_rows(dat, base):
     doubled = fit(dat.iloc[np.repeat(np.arange(nobs), 2)])
     assert doubled.params == pytest.approx(base.params, rel=1e-8)
     factor = (nobs - 1) / (2 * nobs - 1)
-    assert doubled.cov_params == pytest.approx(base.cov_params * factor,
-                                               rel=1e-6)
+    assert doubled.cov_params == pytest.approx(base.cov_params * factor, rel=1e-6)
 
 
 def test_inv_constant_weights(dat, base):
@@ -92,17 +98,19 @@ def test_inv_flip_sign(dat, base, var):
     flipped = fit(flipped_dat)
     # params = [rcInf, effectInf, rc0, effectL, effectH], and after the
     # flip they should equal transform @ base.params
-    transform = np.array([[1.0, 0.0, 0.0, 0.0, 0.0],
-                          [0.0, -1.0, 0.0, 0.0, 0.0],
-                          [0.0, 0.0, 1.0, 0.0, 0.0],
-                          [0.0, 0.0, 0.0, 0.0, -1.0],
-                          [0.0, 0.0, 0.0, -1.0, 0.0]])
-    assert flipped.params == pytest.approx(transform @ base.params,
-                                           rel=1e-8)
-    assert flipped.cov_params == pytest.approx(transform @
-                                               base.cov_params @
-                                               transform.T,
-                                               rel=1e-6)
+    transform = np.array(
+        [
+            [1.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, -1.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, -1.0],
+            [0.0, 0.0, 0.0, -1.0, 0.0],
+        ]
+    )
+    assert flipped.params == pytest.approx(transform @ base.params, rel=1e-8)
+    assert flipped.cov_params == pytest.approx(
+        transform @ base.cov_params @ transform.T, rel=1e-6
+    )
 
 
 @pytest.mark.parametrize("extra", ["sum", "duplicate", "constant", "affine"])
@@ -115,7 +123,8 @@ def test_inv_redundant_control(dat, base, extra):
         "sum": dat["Girl"] + dat["Free_Lunch"],
         "duplicate": dat["Girl"].astype(float),
         "constant": pd.Series(3.0, index=dat.index),
-        "affine": 2.0 * dat["Teacher_Experience"] - 7.0}[extra]
+        "affine": 2.0 * dat["Teacher_Experience"] - 7.0,
+    }[extra]
     controls = CONTROLS[:3] + ["extra"] + CONTROLS[3:]
     with pytest.warns(UserWarning, match="Dropped control variable"):
         result = fit(new_dat, controls=controls)

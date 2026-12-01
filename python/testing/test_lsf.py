@@ -2,7 +2,6 @@
 TEST_LSF.PY: Unit tests for rcinf()
 """
 
-
 import numpy as np
 import pytest
 

@@ -1,11 +1,11 @@
 """
 TEST_MS.PY: Unit tests for moment_scales() and effect_scale()
 """
+
 import numpy as np
 import pytest
 
-from rcrbounds import moment_scales, effect_scale, estimate_parameter, \
-    rcinf, effectinf
+from rcrbounds import moment_scales, effect_scale, estimate_parameter, rcinf, effectinf
 
 
 def make_moments(dat):
@@ -32,7 +32,7 @@ def test_ms_basic():
     # W = [1 x y z] with means (0, 1, 0) and sds (2, 3, 1)
     means = np.array([1.0, 0.0, 1.0, 0.0])
     sds = np.array([1.0, 2.0, 3.0, 1.0])
-    full = np.diag(sds ** 2)
+    full = np.diag(sds**2)
     full = full + np.outer(means, means)
     full[0, 0] = 1.0
     moment_vector = full[np.triu_indices(4)][1:]
@@ -56,9 +56,10 @@ def test_ms_realdata(moment_vector):
     assert np.all(np.isfinite(scales)) and np.all(scales > 0)
 
 
-@pytest.mark.parametrize("col,scale", [(0, 1.0e-6), (0, 1.0e6),
-                                       (2, 1.0e-4), (2, 1.0e4),
-                                       (3, 1.0e-4), (3, 1.0e4)])
+@pytest.mark.parametrize(
+    "col,scale",
+    [(0, 1.0e-6), (0, 1.0e6), (2, 1.0e-4), (2, 1.0e4), (3, 1.0e-4), (3, 1.0e4)],
+)
 def test_ms_ep_invariant(sim_data, col, scale):
     """estimate_parameter gradients rescale exactly with the data"""
     moment_vector = make_moments(sim_data)
@@ -71,14 +72,15 @@ def test_ms_ep_invariant(sim_data, col, scale):
     mv_factor = np.outer(factors, factors)[np.triu_indices(5)][1:]
     assert scaled_mv == pytest.approx(moment_vector * mv_factor)
     for func in (rcinf, effectinf):
-        base = estimate_parameter(func, moment_vector,
-                                  fscale=effect_scale(moment_vector))
-        scaled = estimate_parameter(func, scaled_mv,
-                                    fscale=effect_scale(scaled_mv))
+        base = estimate_parameter(
+            func, moment_vector, fscale=effect_scale(moment_vector)
+        )
+        scaled = estimate_parameter(func, scaled_mv, fscale=effect_scale(scaled_mv))
         # effect_inf is in units of y per unit of z
         f_factor = 1.0
         if func is effectinf:
             f_factor = {2: scale, 3: 1.0 / scale}.get(col, 1.0)
         assert scaled[0] == pytest.approx(base[0] * f_factor, rel=1e-10)
-        assert scaled[1:] == pytest.approx(base[1:] * f_factor / mv_factor,
-                                           rel=1e-6, abs=1e-12)
+        assert scaled[1:] == pytest.approx(
+            base[1:] * f_factor / mv_factor, rel=1e-6, abs=1e-12
+        )

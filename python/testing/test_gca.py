@@ -2,7 +2,6 @@
 TEST_GCA.PY Unit tests for get_command_arguments()
 """
 
-
 import pytest
 import numpy as np
 
@@ -18,57 +17,62 @@ from rcrbounds import get_command_arguments
 def test_gca_noargs():
     """use defaults if no command arguments"""
     args = ["program name"]
-    assert get_command_arguments(args) == ("in.txt",
-                                           "pout.txt",
-                                           "plog.txt",
-                                           "")
+    assert get_command_arguments(args) == ("in.txt", "pout.txt", "plog.txt", "")
 
 
 def test_gca_infile():
     """change infile if one argument"""
     args = ["program name", "alt_infile"]
-    assert get_command_arguments(args) == ("alt_infile",
-                                           "pout.txt",
-                                           "plog.txt",
-                                           "")
+    assert get_command_arguments(args) == ("alt_infile", "pout.txt", "plog.txt", "")
 
 
 def test_gca_outfile():
     """change infile, outfile if two arguments"""
     args = ["program name", "alt_infile", "alt_outfile"]
-    assert get_command_arguments(args) == ("alt_infile",
-                                           "alt_outfile",
-                                           "plog.txt",
-                                           "")
+    assert get_command_arguments(args) == ("alt_infile", "alt_outfile", "plog.txt", "")
 
 
 def test_gca_logfile():
     """change infile, outfile, logfile if three arguments"""
     args = ["program name", "alt_infile", "alt_outfile", "alt_logfile"]
-    assert get_command_arguments(args) == ("alt_infile",
-                                           "alt_outfile",
-                                           "alt_logfile",
-                                           "")
+    assert get_command_arguments(args) == (
+        "alt_infile",
+        "alt_outfile",
+        "alt_logfile",
+        "",
+    )
 
 
 def test_gca_detfile():
     """change ...detail_file if four arguments"""
-    args = ["program name", "alt_infile", "alt_outfile",
-            "alt_logfile", "alt_detailfile"]
-    assert get_command_arguments(args) == ("alt_infile",
-                                           "alt_outfile",
-                                           "alt_logfile",
-                                           "alt_detailfile")
+    args = [
+        "program name",
+        "alt_infile",
+        "alt_outfile",
+        "alt_logfile",
+        "alt_detailfile",
+    ]
+    assert get_command_arguments(args) == (
+        "alt_infile",
+        "alt_outfile",
+        "alt_logfile",
+        "alt_detailfile",
+    )
 
 
 def test_gca_extra():
     """issue a warning if five+ arguments"""
-    args = ["program name", "alt_infile", "alt_outfile",
-            "alt_logfile", "alt_detailfile", "EXTRA JUNK"]
+    args = [
+        "program name",
+        "alt_infile",
+        "alt_outfile",
+        "alt_logfile",
+        "alt_detailfile",
+        "EXTRA JUNK",
+    ]
     with pytest.warns(UserWarning, match="Unused program arguments"):
         tmp = get_command_arguments(args)
-    assert tmp == ("alt_infile", "alt_outfile",
-                   "alt_logfile", "alt_detailfile")
+    assert tmp == ("alt_infile", "alt_outfile", "alt_logfile", "alt_detailfile")
 
 
 # Blank/whitespace arguments
@@ -76,10 +80,7 @@ def test_gca_extra():
 def test_gca_blank():
     """return a blank string if blank/whitespace arguments"""
     args = ["program name", "", "    "]
-    assert get_command_arguments(args) == ("",
-                                           "",
-                                           "plog.txt",
-                                           "")
+    assert get_command_arguments(args) == ("", "", "plog.txt", "")
 
 
 def test_gca_nonarray():

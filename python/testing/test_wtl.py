@@ -1,6 +1,7 @@
 """
 TEST_WTL.PY Unit tests for write_to_logfile()
 """
+
 import os
 import tempfile
 
@@ -14,7 +15,7 @@ def test_wtl_basic():
     """create the log file and write to it"""
     oldlogfile = get_logfile()
     with tempfile.TemporaryDirectory() as tmp:
-        logfile = os.path.join(tmp, 'log.txt')
+        logfile = os.path.join(tmp, "log.txt")
         set_logfile(logfile)
         assert not os.path.exists(logfile)
         write_to_logfile("Line 1\n", mode="w")

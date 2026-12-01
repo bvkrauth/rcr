@@ -1,0 +1,44 @@
+# Run `pre-commit install` once to run these checks on every commit, or
+# `pre-commit run --all-files` to run them by hand. CI runs them too
+# (.github/workflows/lint.yml). Hook versions are pinned; update them
+# deliberately with `pre-commit autoupdate`.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      # Lint and format settings are in ruff.toml
+      - id: ruff-check
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: stata-copy
+        name: stata/rcrbounds.py is a copy of python/rcrbounds.py
+        language: python
+        entry: >-
+          python -c "import filecmp, sys;
+          sys.exit(0 if filecmp.cmp('python/rcrbounds.py', 'stata/rcrbounds.py', shallow=False)
+          else 'Copy python/rcrbounds.py to stata/rcrbounds.py')"
+        files: rcrbounds\.py$
+        pass_filenames: false
+      - id: pylint
+        # Manual stage: skipped on commit (it is slow), but CI runs it with
+        # --hook-stage manual. Run it locally with
+        #   pre-commit run pylint --all-files --hook-stage manual
+        # pre-commit installs pylint and rcrbounds' dependencies (needed to
+        # check imports) in its own environment, so the hook works whether or
+        # not your virtual environment is active (e.g. from GitHub Desktop).
+        name: pylint
+        language: python
+        stages: [manual]
+        entry: pylint --rcfile=python/.pylintrc --source-roots=python
+        additional_dependencies:
+          - pylint==4.1.5
+          - numpy
+          - pandas
+          - scipy
+          - statsmodels
+          - matplotlib
+          - patsy
+          - pytest
+        files: ^python/.*\.py$
+        types: [python]

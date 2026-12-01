@@ -2,7 +2,6 @@
 TEST_SM.PY: Unit tests for simplify_moments()
 """
 
-
 import numpy as np
 import pytest
 
@@ -13,22 +12,27 @@ from rcrbounds import simplify_moments
 def test_sm_basic():
     """get simple moments from simple test data"""
     moment_vector = np.array([0, 0, 0, 1, 0.5, 0.5, 1, 0.5, 1.0])
-    true_sm = np.array([1, 1, .5, .25, .25, .25])
+    true_sm = np.array([1, 1, 0.5, 0.25, 0.25, 0.25])
     test_sm = simplify_moments(moment_vector)
     assert test_sm == pytest.approx(true_sm)
-    assert test_sm[5] == (np.sign(test_sm[5]) *
-                          np.sqrt(test_sm[3] * test_sm[4]))
+    assert test_sm[5] == (np.sign(test_sm[5]) * np.sqrt(test_sm[3] * test_sm[4]))
 
 
 def test_sm_realdata(moment_vector):
     """get simple moments from real test data"""
-    true_sm = np.array([5.42538313e+02, 2.05839484e-01,
-                        1.07467966e+00, 4.47643916e+01,
-                        1.34931719e-03, 1.10235301e-02])
+    true_sm = np.array(
+        [
+            5.42538313e02,
+            2.05839484e-01,
+            1.07467966e00,
+            4.47643916e01,
+            1.34931719e-03,
+            1.10235301e-02,
+        ]
+    )
     test_sm = simplify_moments(moment_vector)
     assert test_sm == pytest.approx(true_sm)
-    assert test_sm[5] <= (np.sign(test_sm[5]) *
-                          np.sqrt(test_sm[3] * test_sm[4]))
+    assert test_sm[5] <= (np.sign(test_sm[5]) * np.sqrt(test_sm[3] * test_sm[4]))
 
 
 # Special cases
@@ -54,11 +58,10 @@ def test_sm_allzeros():
 def test_sm_integer():
     """handle integer data"""
     moment_vector = np.array([0, 0, 0, 2, 1, 1, 2, 1, 2])
-    true_sm = np.array([2, 2, 1, .5, .5, .5])
+    true_sm = np.array([2, 2, 1, 0.5, 0.5, 0.5])
     test_sm = simplify_moments(moment_vector)
     assert test_sm == pytest.approx(true_sm)
-    assert test_sm[5] == (np.sign(test_sm[5]) *
-                          np.sqrt(test_sm[3] * test_sm[4]))
+    assert test_sm[5] == (np.sign(test_sm[5]) * np.sqrt(test_sm[3] * test_sm[4]))
 
 
 def test_sm_varx0():

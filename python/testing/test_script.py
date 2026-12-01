@@ -2,6 +2,7 @@
 TEST_SCRIPT.PY End-to-end tests of rcrbounds.py run as a script, the way
 Stata calls it, for both the Python copy and the copy shipped with Stata.
 """
+
 import os
 import subprocess
 import sys
@@ -12,8 +13,7 @@ import pytest
 FIXTURE_DIR = os.path.dirname(os.path.realpath(__file__))
 PYTHON_DIR = os.path.dirname(FIXTURE_DIR)
 STATA_COPY = os.path.join(PYTHON_DIR, "..", "stata", "rcrbounds.py")
-SCRIPTS = {"python": os.path.join(PYTHON_DIR, "rcrbounds.py"),
-           "stata": STATA_COPY}
+SCRIPTS = {"python": os.path.join(PYTHON_DIR, "rcrbounds.py"), "stata": STATA_COPY}
 
 
 def test_script_copies_identical():
@@ -24,8 +24,7 @@ def test_script_copies_identical():
         python_copy = file.read()
     with open(STATA_COPY, "rb") as file:
         stata_copy = file.read()
-    assert python_copy == stata_copy, \
-        "Copy python/rcrbounds.py to stata/rcrbounds.py"
+    assert python_copy == stata_copy, "Copy python/rcrbounds.py to stata/rcrbounds.py"
 
 
 @pytest.mark.parametrize("copy", ["python", "stata"])
@@ -38,9 +37,14 @@ def test_script_run(tmp_path, true_result, copy):
     outfile = os.path.join(tmp_path, "out.txt")
     logfile = os.path.join(tmp_path, "log.txt")
     # Run from tmp_path so the script cannot import anything from the repo
-    proc = subprocess.run([sys.executable, script, infile, outfile, logfile],
-                          cwd=tmp_path, capture_output=True, text=True,
-                          timeout=600, check=False)
+    proc = subprocess.run(
+        [sys.executable, script, infile, outfile, logfile],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
     assert proc.returncode == 0, proc.stderr
     result = np.loadtxt(outfile)
     assert result == pytest.approx(true_result, rel=1e-4, abs=1e-4)

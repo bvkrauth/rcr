@@ -56,9 +56,20 @@ relevant one before working in that folder.
 cd python
 pip install --editable ".[test]" # editable install of rcrbounds, plus pytest and patsy
 python -m pytest                  # run the full test suite (settings in pyproject.toml)
-flake8 ..                         # lint (settings in the repo's .flake8; blocking in CI)
+python -m pytest --cov            # same, with coverage; fails below the gate in pyproject.toml
+pre-commit run --all-files --hook-stage manual  # all lint checks, as CI runs them
+ruff check ..                     # lint only (settings in the repo's ruff.toml)
+ruff format ..                    # reformat code (line length 88, ruff's default style)
 pylint $(git ls-files '*.py')     # must be run from python/ so python/.pylintrc is used
 ```
+
+Lint checks are defined in `.pre-commit-config.yaml` at the repo root: ruff (replacing flake8,
+same rules: pycodestyle, pyflakes, complexity ≤ 10, line length 88), `ruff format` (code is
+formatted by the tool, not by hand), a check that `stata/rcrbounds.py` is identical to
+`python/rcrbounds.py`, and pylint. Run `pre-commit install` once to run them on
+every commit, except pylint, which is in the `manual` stage: it runs only with
+`--hook-stage manual` (as CI does). pre-commit installs every hook's tools in its own environments, pylint
+included, so the hooks also work from GUI clients such as GitHub Desktop.
 
 Packaging metadata is all in `python/pyproject.toml` (PEP 621); the version is read from
 `__version__` in `rcrbounds.py`. Deprecation warnings triggered by `rcrbounds` itself are
@@ -70,12 +81,20 @@ abbreviations of the function/feature under test (e.g. `test_em.py` → `estimat
 `test_rc.py` → `read_data`/`rc_*`). Tests that use the example data read the local copy
 `python/testing/rcr_example.dta`, and fall back to downloading it from `sfu.ca` only if that file is missing.
 
-CI runs on pushes, pull requests and manual dispatch:
+CI runs on pushes, pull requests, manual dispatch, and monthly on `master` (scheduled runs
+open a GitHub issue if they fail):
 - `.github/workflows/test-python-package.yml` runs pytest on Windows/macOS/Linux across
   Python 3.10, 3.12 and 3.15, plus one job on Python 3.10 with the oldest supported
   dependency versions (the lower bounds in `pyproject.toml`; keep the two in sync).
-- `.github/workflows/lint.yml` checks that `stata/rcrbounds.py` is identical to
-  `python/rcrbounds.py`, then runs flake8 and pylint (pinned versions) on Ubuntu/Python 3.13.
+  The Ubuntu/Python 3.12 job also measures coverage and fails if it drops below
+  `fail_under` in `[tool.coverage.report]`.
+- `.github/workflows/test-upcoming.yml` (monthly, manual, and on PRs that change it) runs pytest against
+  pre-release dependencies and the next, in-development Python version, as an early warning.
+- `.github/workflows/lint.yml` runs `pre-commit run --all-files --hook-stage manual` (ruff check,
+  ruff format, the Stata copy check, and pylint, all pinned) on Ubuntu/Python 3.13.
+- `.github/dependabot.yml` keeps the GitHub Actions versions up to date.
+- `local-notes.md` has a yearly maintenance checklist (new Python versions, lower bounds, lint
+  tool pins).
 
 `testing/test_script.py` runs `rcrbounds.py` as a script, the way Stata calls it, for both copies.
 
@@ -91,7 +110,7 @@ with `@examplesIf reticulate::py_module_available("rcrbounds")`.
 There is no automated Stata test runner; testing is interactive, from within Stata:
 
 ```stata
-do rcr_certification      // in stata/testing — full package certification suite
+do test                  // in stata/testing — full package test suite
 do rcr_example            // in stata/ — basic smoke test
 ```
 

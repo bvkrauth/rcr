@@ -1,0 +1,92 @@
+name: Test Upcoming Releases
+
+# Early warning: runs the tests against pre-releases of rcrbounds'
+# dependencies and of the next Python version, so incompatibilities show up
+# before those versions are released. Failures here don't block pull
+# requests; a scheduled failure opens an issue instead.
+
+on:
+  # Monthly, on the default branch (master) only.
+  schedule:
+    - cron: "0 15 1 * *"
+  workflow_dispatch:
+  # Also test changes to this workflow itself.
+  pull_request:
+    paths:
+      - .github/workflows/test-upcoming.yml
+
+jobs:
+  prerelease-deps:
+    # Current Python, with the latest pre-releases (betas and release
+    # candidates) of numpy, pandas, scipy, statsmodels, matplotlib, etc.
+    name: test (pre-release packages)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.15"
+    - name: Install package and pre-release dependencies
+      run: python -m pip install --pre "./python[test]"
+    - name: Show installed versions
+      run: python -m pip list
+    - name: Test with pytest
+      working-directory: python
+      run: python -m pytest
+
+  dev-python:
+    # The next Python version, still in development. PyPI rarely has wheels
+    # for it yet, so the scientific packages come from their nightly builds.
+    # Building them from source doesn't work on the runner, so until wheels
+    # exist (usually from the beta releases in May) the job only notes that
+    # and passes; it doesn't open an issue every month.
+    name: test (next Python version)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.16"
+        allow-prereleases: true
+    - name: Install package and nightly dependencies
+      id: install
+      run: |
+        if python -m pip install --pre --only-binary=:all: \
+            --extra-index-url https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
+            numpy pandas scipy statsmodels matplotlib pytest patsy pytest-cov
+        then
+          python -m pip install --no-deps ./python
+          python -m pip list
+        else
+          echo "::notice::No wheels yet for every dependency on this Python version; tests skipped."
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Test with pytest
+      if: ${{ steps.install.outputs.skip != 'true' }}
+      working-directory: python
+      run: python -m pytest
+
+  report:
+    # Open (or add to) an issue when a scheduled run fails, so the failure
+    # reaches the repository owner even if nobody is watching the Actions tab.
+    needs: [prerelease-deps, dev-python]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+    - name: Report failure in an issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TITLE: "Scheduled CI failure: ${{ github.workflow }}"
+        BODY: "The scheduled run failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      run: |
+        number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+        if [ -n "$number" ]; then
+          gh issue comment "$number" --body "$BODY"
+        else
+          gh issue create --title "$TITLE" --body "$BODY"
+        fi

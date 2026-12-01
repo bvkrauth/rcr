@@ -1,0 +1,16 @@
+# Ruff settings for the whole repository (replaces .flake8).
+# 88 is ruff's (and Black's) default; `ruff format` wraps code to fit it.
+line-length = 88
+extend-exclude = ["r", "src"]
+
+[lint]
+# Same checks flake8 ran: pycodestyle errors/warnings, pyflakes, and
+# McCabe complexity.
+select = ["E", "W", "F", "C90"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[format]
+# Defaults (double quotes, 4-space indent, magic trailing commas). Applied
+# by the ruff-format pre-commit hook.

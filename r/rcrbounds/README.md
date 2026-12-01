@@ -3,7 +3,8 @@
 The **rcrbounds** R package estimates bounds on a linear causal effect
 under a relative correlation restriction (RCR), using the method of
 Krauth (2016), "Bounding a linear causal effect using relative correlation
-restrictions", *Journal of Econometric Methods* 5(1): 117-141.
+restrictions", *Journal of Econometric Methods* 5(1): 117-141,
+[doi:10.1515/jem-2013-0013](https://doi.org/10.1515/jem-2013-0013).
 
 The calculations are done by the rcrbounds Python package, which the R
 package calls through [reticulate](https://rstudio.github.io/reticulate/).

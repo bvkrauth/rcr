@@ -118,6 +118,7 @@ install_rcrpy <- function(pip = TRUE,
 #' @references Krauth, B. V. (2016). "Bounding a linear causal effect using
 #'             relative correlation restrictions"
 #'             *Journal of Econometric Methods* 5(1): 117-141.
+#'             \doi{10.1515/jem-2013-0013}
 #' @examplesIf reticulate::py_module_available("rcrbounds")
 #' # A simple example with default options
 #' rcr(weight ~ Time | Diet, ChickWeight)

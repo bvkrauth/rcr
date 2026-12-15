@@ -66,6 +66,26 @@ test_that("check_rcrpy_version accepts supported versions only", {
   assign("checked", old_checked, envir = rcrbounds:::rcrpy_state)
 })
 
+test_that("Python warnings are re-issued as R warnings", {
+  skip_if_no_rcrpy()
+  py_warnings <- reticulate::import("warnings")
+  expect_warning(
+    expect_warning(
+      result <- rcrbounds:::with_py_warnings({
+        py_warnings$warn("first message")
+        py_warnings$warn("second message")
+        42
+      }),
+      regexp = "Python UserWarning: first message"
+    ),
+    regexp = "second message"
+  )
+  expect_equal(result, 42)
+  # Errors still propagate, and warnings are not left recorded afterwards
+  expect_error(rcrbounds:::with_py_warnings(stop("an error")), "an error")
+  expect_no_warning(rcrbounds:::with_py_warnings(1))
+})
+
 test_that("rcr works with default options", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

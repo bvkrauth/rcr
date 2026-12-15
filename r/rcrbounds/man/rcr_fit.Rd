@@ -70,6 +70,9 @@ class "\code{rcrbounds.RCRResults}" and not a normal R object. All attributes
 documentation for the Python \code{rcrbounds} module for details on these
 attributes and methods.
 
+Warnings raised by the Python code are re-issued as R warnings, so they
+can be handled with \code{\link[=suppressWarnings]{suppressWarnings()}} or \code{\link[=tryCatch]{tryCatch()}}.
+
 Note that the Python object ceases to exist when the R session ends,
 and cannot be saved in \code{.RData} or any other file. The pointer
 to the Python object then becomes a null pointer.

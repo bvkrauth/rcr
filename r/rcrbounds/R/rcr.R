@@ -52,6 +52,32 @@ check_rcrpy_version <- function() {
   invisible(TRUE)
 }
 
+# Evaluates expr, which calls Python, and re-issues any warnings that
+# Python raises as R warnings. Without this, Python prints its warnings
+# to the console itself, so R code (and testthat) cannot see or handle them.
+with_py_warnings <- function(expr) {
+  py_warnings <- reticulate::import("warnings", convert = FALSE)
+  recorder <- py_warnings$catch_warnings(record = TRUE)
+  caught <- recorder$`__enter__`()
+  # Record every warning, not just the first from each location
+  py_warnings$simplefilter("always")
+  result <- tryCatch(
+    expr,
+    finally = recorder$`__exit__`(NULL, NULL, NULL)
+  )
+  for (w in reticulate::iterate(caught, simplify = FALSE)) {
+    warning(
+      paste0(
+        "Python ",
+        reticulate::py_to_r(w$category$`__name__`), ": ",
+        reticulate::py_str(w$message)
+      ),
+      call. = FALSE
+    )
+  }
+  result
+}
+
 #' Install rcrbounds Python package (deprecated)
 #'
 #' `install_rcrpy()` is deprecated and will be removed in a future version.
@@ -288,6 +314,9 @@ rcr <- function(formula,
 #' documentation for the Python `rcrbounds` module for details on these
 #' attributes and methods.
 #'
+#' Warnings raised by the Python code are re-issued as R warnings, so they
+#' can be handled with [suppressWarnings()] or [tryCatch()].
+#'
 #' Note that the Python object ceases to exist when the R session ends,
 #' and cannot be saved in `.RData` or any other file. The pointer
 #' to the Python object then becomes a null pointer.
@@ -328,17 +357,19 @@ rcr_fit <- function(endog,
   if (!is.null(weights)) {
     weights <- reticulate::np_array(weights)
   }
-  rcrpy$RCR(
-    endog,
-    exog,
-    rc_range,
-    cov_type,
-    vceadj,
-    citype,
-    cilevel,
-    weights,
-    groupvar
-  )$fit()
+  with_py_warnings(
+    rcrpy$RCR(
+      endog,
+      exog,
+      rc_range,
+      cov_type,
+      vceadj,
+      citype,
+      cilevel,
+      weights,
+      groupvar
+    )$fit()
+  )
 }
 
 #' Print method for RCR results
@@ -782,7 +813,7 @@ plot.rcr <- function(x,
   ltypes <- rep_len(lty, 3)
   # Get function values
   xvals <- seq(xlim[1], xlim[2], length.out = 100)
-  rcvals <- x$pyobj$model$rcvals(xvals, TRUE)
+  rcvals <- with_py_warnings(x$pyobj$model$rcvals(xvals, TRUE))
   # Plot function values
   plot(rcvals[[2]], rcvals[[1]],
     type = "l",

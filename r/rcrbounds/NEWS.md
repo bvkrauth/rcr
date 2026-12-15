@@ -31,6 +31,9 @@ First release on CRAN.
 * New `nobs()` method. `rcr()` results now include the number of
   observations, the number of clusters and the `rc_range` used, and
   `summary()` reports them (#108).
+* Warnings from the Python code (such as "Inaccurate SE") are now issued
+  as R warnings, so they can be caught with `suppressWarnings()` or
+  `tryCatch()`. Before, Python printed them to the console directly.
 * `rcr()` checks its formula and `rc_range` and gives clear error messages.
 * `confint()` and `summary()` check `level` and `citype`. In particular,
   `level = 95` is now an error rather than a table of `NaN`.

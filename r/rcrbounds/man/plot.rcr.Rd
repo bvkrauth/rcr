@@ -26,7 +26,7 @@ to \code{rcr}}
 \item{col}{A vector of colors to be used for the model elements.  \code{col[1]}
 will be the color of the \code{lambda(beta_x)} function, \code{col[2]} will
 be the color of the vertical line depicting \code{effectInf}, and
-\code{col[3]}will be the color of the horizontal line depicting
+\code{col[3]} will be the color of the horizontal line depicting
 \code{rcInf}. If fewer than 3 colors are provided, \code{plot.rcr} will
 cycle through the provided colors. Colors can be provided as
 simple names, or in any other form described in the "Color
@@ -35,7 +35,7 @@ Specification" section of the documentation for \code{\link[=par]{par()}}.}
 \item{lty}{A vector of line types to be used for the model elements. \code{lty[1]}
 will be the type of the \code{lambda(beta_x)} function, \code{lty[2]} will
 be the type of the vertical line depicting \code{effectInf}, and
-\code{lty[3]}will be the type of the horizontal line depicting \code{rcInf}.
+\code{lty[3]} will be the type of the horizontal line depicting \code{rcInf}.
 If fewer than 3 line types are provided, \code{plot.rcr} will cycle
 through the provided line types. Line types can be provided as
 simple names, or in any other form described in the "Line Type

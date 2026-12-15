@@ -616,7 +616,10 @@ class RCRResults:
         cv_mid = cv_min
         cv_max = scipy.stats.norm.ppf(1 - ((100 - cilevel) / 200.0))
         params_se = self.params_se()
-        delta = (self.params[4] - self.params[3]) / max(params_se[3], params_se[4])
+        # With zero standard errors delta is inf or nan; np.max (unlike max)
+        # gives nan if either standard error is nan
+        with np.errstate(divide="ignore", invalid="ignore"):
+            delta = (self.params[4] - self.params[3]) / np.max(params_se[3:5])
         if np.isfinite(delta):
             while (cv_max - cv_min) > 0.000001:
                 cv_mid = (cv_min + cv_max) / 2.0
@@ -626,14 +629,11 @@ class RCRResults:
                     cv_min = cv_mid
                 else:
                     cv_max = cv_mid
-        if params_se[3] > 0:
-            ci_lb = self.params[3] - (cv_mid * params_se[3])
-        else:
-            ci_lb = -np.inf
-        if params_se[4] > 0:
-            ci_ub = self.params[4] + (cv_mid * params_se[4])
-        else:
-            ci_ub = np.inf
+        # A zero standard error gives a bound equal to the point estimate,
+        # and a nan standard error gives a nan bound, as in the other CI
+        # types (and in the R package)
+        ci_lb = self.params[3] - (cv_mid * params_se[3])
+        ci_ub = self.params[4] + (cv_mid * params_se[4])
         return np.array([ci_lb, ci_ub])
 
     def test_effect(self, h0_value=0.0):

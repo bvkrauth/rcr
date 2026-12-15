@@ -4,6 +4,7 @@ TEST_RF.RR Unit tests for RCRResults object and its methods
 
 import numpy as np
 import pytest
+import scipy.stats
 
 from rcrbounds import RCRResults
 
@@ -212,3 +213,41 @@ def test_rr_noid(model):
     assert np.isposinf(results.effect_ci_lower()[1])
     assert np.isneginf(results.effect_ci_imbensmanski()[0])
     assert np.isposinf(results.effect_ci_imbensmanski()[1])
+
+
+def test_rr_zero_se(model):
+    """zero standard errors give a CI equal to the identified set (#110)"""
+    results = model.fit(vceadj=0.0)
+    assert all(results.params_se() == 0)
+    idset = results.params[3:5]
+    with np.errstate(all="raise"):
+        for citype in ("conservative", "Imbens-Manski"):
+            assert np.array_equal(results.effect_ci(citype=citype), idset)
+        assert np.array_equal(results.effect_ci_upper(), [idset[0], np.inf])
+        assert np.array_equal(results.effect_ci_lower(), [-np.inf, idset[1]])
+        # h0 inside the identified set: p = 1; outside: p is (almost) zero
+        assert results.test_effect(np.mean(idset)) == 1.0
+        assert results.test_effect(idset[1] + 0.01) == pytest.approx(0.0, abs=1e-6)
+        assert results.test_effect(idset[0] - 0.01) == pytest.approx(0.0, abs=1e-6)
+
+
+def test_rr_nan_se(results):
+    """a nan standard error gives a nan bound on its side (#110)
+
+    The other bound uses the one-sided critical value, since the width of
+    the identified set relative to the standard errors is unknown. This is
+    what the R package does.
+    """
+    crit = scipy.stats.norm.ppf(0.95)
+    params = results.params
+    se = results.params_se()
+    results.cov_params = results.cov_params.copy()
+    results.cov_params[4, 4] = np.nan
+    ci = results.effect_ci_imbensmanski()
+    assert ci[0] == pytest.approx(params[3] - crit * se[3])
+    assert np.isnan(ci[1])
+    results.cov_params[4, 4] = se[4] ** 2
+    results.cov_params[3, 3] = np.nan
+    ci = results.effect_ci_imbensmanski()
+    assert np.isnan(ci[0])
+    assert ci[1] == pytest.approx(params[4] + crit * se[4])

@@ -1137,3 +1137,64 @@ test_that("plot method works with missing python object", {
 })
 
 
+
+
+test_that("plot method works with idset, line and legend options", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, data = testdata)
+  # Test 1: identified set and legend
+  announce_snapshot_file(name = "plt-idset1.png")
+  path <- save_png(plot(rcr1, xlim = c(-20, 20), idset = TRUE, legend = TRUE))
+  expect_plot_snapshot(path, name = "plt-idset1.png")
+  # Test 2: no effectInf or rcInf lines, legend elsewhere
+  announce_snapshot_file(name = "plt-nolines1.png")
+  path <- save_png(plot(rcr1,
+    effect_inf_line = FALSE, rc_inf_line = FALSE,
+    legend = "bottomleft"
+  ))
+  expect_plot_snapshot(path, name = "plt-nolines1.png")
+  # Test 3: unbounded rc_range is clipped to the plot
+  rcr2 <- rcr(f1, data = testdata, rc_range = c(-Inf, 1))
+  expect_no_error(save_png(plot(rcr2, idset = TRUE)))
+  # Invalid options
+  expect_error(plot(rcr1, idset = NA), "idset must be TRUE or FALSE")
+  expect_error(plot(rcr1, rc_inf_line = "yes"), "rc_inf_line must be")
+  expect_error(plot(rcr1, legend = 1), "legend must be")
+})
+
+
+test_that("rc_curve returns the lambda(beta_x) function", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, data = testdata)
+  effect_inf <- unname(rcr1$coefficients["effectInf"])
+  # effectInf (about 8.2) is in range: a row with rc = NA is added
+  curve <- rc_curve(rcr1, effect = c(10, 0, 20))
+  expect_s3_class(curve, "data.frame")
+  expect_named(curve, c("effect", "rc"))
+  expect_equal(curve$effect, c(0, effect_inf, 10, 20))
+  expect_equal(sum(is.na(curve$rc)), 1)
+  expect_true(is.na(curve$rc[2]))
+  # The bounds of the identified set are where lambda(effect) equals
+  # one of the bounds of rc_range
+  curve2 <- rc_curve(rcr1, effect = rcr1$coefficients[c("effectL", "effectH")])
+  expect_equal(sort(curve2$rc), rcr1$rc_range, tolerance = 1e-6)
+  # effectInf out of range: no extra row
+  curve3 <- rc_curve(rcr1, effect = c(-5, -1))
+  expect_equal(nrow(curve3), 2)
+  expect_false(anyNA(curve3$rc))
+  # default grid
+  expect_equal(nrow(rc_curve(rcr1)), 101)
+  # errors
+  expect_error(rc_curve(rcr1, effect = "a"), "effect must be")
+  expect_error(rc_curve(rcr1, effect = c(1, NA)), "effect must be")
+  rcr2 <- rcr(f1, data = testdata, pyobj = FALSE)
+  expect_error(rc_curve(rcr2), "saved python object")
+})

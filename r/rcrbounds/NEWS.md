@@ -18,6 +18,14 @@ First release on CRAN.
 
 ## New features and improvements
 
+* New `rc_curve()` returns the `lambda(beta_x)` function as a data frame,
+  for plotting with other graphics packages such as ggplot2. It is the
+  counterpart of the `details` option in Stata (#109).
+* `plot()` can shade the range of `rc` and the identified set for the
+  effect (`idset = TRUE`), leave out the `effectInf` and `rcInf` lines
+  (`effect_inf_line`, `rc_inf_line`), and add a legend (`legend`), like
+  `rcrplot()` in Python (#109). A title can be added with `main`, as
+  before.
 * The package declares its Python requirement with
   `reticulate::py_require()`, so reticulate sets up a Python environment
   with the rcrbounds Python package automatically. Users who manage their

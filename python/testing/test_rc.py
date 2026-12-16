@@ -31,7 +31,7 @@ def test_rc_patsy(endog, exog):
     assert model.rc_range.shape == (2,)
     assert model.rc_range[0] == 0.0
     assert model.rc_range[1] == 1.0
-    assert model.cov_type == "nonrobust"
+    assert model.cov_type == "robust"
     assert model.vceadj == 1.0
     assert model.citype == "conservative"
     assert model.cilevel == 95
@@ -382,7 +382,7 @@ def test_rc_copy_modify(model, endog_df, exog_df, clusters):
         endog=endog_df[1:],
         exog=exog_df[1:],
         rc_range=(0.0, 2.0),
-        cov_type="nonrobust",
+        cov_type="robust",
         vceadj=2.0,
         citype="Imbens-Manski",
         cilevel=90,
@@ -394,7 +394,7 @@ def test_rc_copy_modify(model, endog_df, exog_df, clusters):
     assert np.all(model_copy.endog == model.endog[1:])
     assert np.all(model_copy.exog == model.exog[1:])
     assert np.all(model_copy.rc_range == np.array([0.0, 2.0]))
-    assert np.all(model_copy.cov_type == "nonrobust")
+    assert np.all(model_copy.cov_type == "robust")
     assert np.all(model_copy.vceadj == 2.0)
     assert np.all(model_copy.citype == "Imbens-Manski")
     assert np.all(model_copy.cilevel == 90)

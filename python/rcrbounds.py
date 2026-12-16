@@ -72,6 +72,11 @@ LOGGER.addHandler(logging.NullHandler())
 DERIV_TOL = 1.0e-6
 DERIV_WARN_TOL = 0.01
 
+# Supported values of RCR's cov_type. "nonrobust" is a deprecated name for
+# "robust" (see normalize_cov_type). The R package checks for this constant
+# to tell whether "robust" is accepted.
+COV_TYPES = ("robust", "cluster")
+
 # Relative tolerance used by check_identified() when checking whether a
 # variance is zero.
 IDENT_TOL = 1.0e-10
@@ -116,12 +121,16 @@ class RCR:
     cov_type : str
         The method used to estimate the covariance matrix
         of parameter estimates. Currently-available options
-        are 'nonrobust' (the usual standard errors for
-        a random sample) and 'cluster' (cluster-robust
-        standard errors). If cov_type is 'cluster' and groupvar
+        are 'robust' (standard errors for a random sample, which are
+        robust to heteroskedasticity) and 'cluster' (standard errors
+        that are also robust to correlation within the groups given by
+        groupvar). If cov_type is 'cluster' and groupvar
         is None, each observation is treated as its own cluster,
-        which gives heteroskedasticity-robust standard errors.
-        Default is 'nonrobust'.
+        which gives the same standard errors as 'robust' for
+        unweighted data. 'nonrobust' is a deprecated name for 'robust':
+        the standard errors it gave were always
+        heteroskedasticity-robust.
+        Default is 'robust'.
     vceadj : float
         Optional degrees of freedom adjustment factor. The covariance
         matrix of parameters will be multiplied by vceadj.
@@ -222,7 +231,7 @@ class RCR:
         endog,
         exog,
         rc_range=(0.0, 1.0),
-        cov_type="nonrobust",
+        cov_type="robust",
         vceadj=1.0,
         citype="conservative",
         cilevel=95,
@@ -266,6 +275,7 @@ class RCR:
         # Copy rc_range so the model does not share an array with the
         # caller (or with other models)
         self.rc_range = np.array(rc_range, dtype=float)
+        cov_type = normalize_cov_type(cov_type)
         self.cov_type = cov_type
         self.vceadj = vceadj
         self.citype = citype
@@ -2256,9 +2266,23 @@ def check_exog(exog, nrows):
         raise ValueError(msg)
 
 
+def normalize_cov_type(cov_type):
+    """Replaces the deprecated cov_type "nonrobust" by "robust"."""
+    if isinstance(cov_type, str) and cov_type == "nonrobust":
+        warnings.warn(
+            'cov_type="nonrobust" is deprecated; use "robust", which gives '
+            "the same standard errors. The default standard errors have "
+            "always been robust to heteroskedasticity.",
+            FutureWarning,
+            stacklevel=3,
+        )
+        return "robust"
+    return cov_type
+
+
 def check_covinfo(cov_type, vceadj):
     """Checks that cov_type and vceadj are valid."""
-    if cov_type not in ("nonrobust", "cluster"):
+    if cov_type not in COV_TYPES:
         msg = f"cov_type '{cov_type}' not yet supported."
         raise ValueError(msg)
     if not isinstance(vceadj, (float, int)):

@@ -211,7 +211,7 @@ def test_rf_vceadj(model):
             ],
         ]
     )
-    results = model.fit(cov_type="nonrobust", vceadj=0.5)
+    results = model.fit(cov_type="robust", vceadj=0.5)
     assert results.cov_params == pytest.approx(truecov)
 
 
@@ -544,3 +544,23 @@ def test_rf_large_rc(model):
     assert model.rcvals(result.params[4:5])[0][0] == pytest.approx(-1e6)
     # Checked against a direct numerical derivative of the root
     assert result.params_se()[4] == pytest.approx(30.60606, rel=1e-5)
+
+
+def test_rf_nonrobust_deprecated(model):
+    """cov_type="nonrobust" is a deprecated name for "robust" (#104)"""
+    results = model.fit()
+    with pytest.warns(FutureWarning, match="nonrobust"):
+        results_old = model.fit(cov_type="nonrobust")
+    assert results_old.model.cov_type == "robust"
+    assert results_old.cov_params == pytest.approx(results.cov_params, rel=1e-8)
+    with pytest.warns(FutureWarning, match="nonrobust"):
+        RCR(model.endog, model.exog, cov_type="nonrobust")
+
+
+def test_rf_robust_is_cluster_without_groupvar(model):
+    """unweighted, "robust" equals "cluster" with each observation its own
+    cluster, so the default standard errors are heteroskedasticity-robust"""
+    results = model.fit()
+    results_cluster = model.fit(cov_type="cluster")
+    assert results.model.cov_type == "robust"
+    assert results_cluster.cov_params == pytest.approx(results.cov_params, rel=1e-8)

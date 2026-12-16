@@ -153,17 +153,18 @@ if SHOW_ALL:
     #
     # cov_type:
     #
-    # By default, cluster-robust standard errors are calculated if a
-    # groupvar has been provided.  You can override this setting by
-    # by setting cov_type to "nonrobust"
+    # The default, cov_type="robust", gives heteroskedasticity-robust
+    # standard errors.  With cov_type="cluster" they are also robust to
+    # correlation within the groups given by groupvar.  A groupvar is
+    # ignored unless cov_type is "cluster".
     #
     cov_type_example = (
-        RCR(endog, exog, cov_type="nonrobust", groupvar=clust).fit().summary()
+        RCR(endog, exog, cov_type="robust", groupvar=clust).fit().summary()
     )
     print(
         "cov_type example\n\n",
         "  RCR(endog, exog,\n",
-        '      cov_type="nonrobust",\n',
+        '      cov_type="robust",\n',
         "      groupvar=clust).fit().summary()\n\n",
         cluster_example,
         "\n\n",

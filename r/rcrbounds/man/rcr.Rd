@@ -103,10 +103,9 @@ where \code{outcome} is the outcome variable, \code{treatment} is
 the treatment variable, and \code{c1}, \code{c2}, etc. are the control
 variables.
 
-The standard errors assume that observations are independent, but
-they are robust to heteroskedasticity: they are calculated by the delta
-method from the estimated covariance matrix of the sample moments,
-which makes no assumption about the regression errors. With \code{cluster},
+The standard errors are robust to heteroskedasticity: they are calculated by
+the delta method from the estimated covariance matrix of the sample moments,
+which makes no homoskedasticity assumption. With \code{cluster},
 they are also robust to correlation within clusters.
 }
 \examples{

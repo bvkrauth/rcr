@@ -88,10 +88,9 @@ to indicate that there is no upper (lower) bound.  For example {cmd: lambda(. 1)
 {dlgtab:SE}
 
 {pstd}
-By default, the standard errors assume that the observations are independent, but they
-do not assume homoskedasticity: they are robust to heteroskedasticity.  They are
+By default, the standard errors are robust to heteroskedasticity.  They are
 calculated by the delta method from the estimated covariance matrix of the sample
-moments, which does not depend on any assumption about the regression errors.
+moments, which does not depend on any homoskedasticity assumption.
 {p_end}
 
 {phang}

@@ -135,10 +135,9 @@ install_rcrpy <- function(pip = TRUE,
 #' the treatment variable, and `c1`, `c2`, etc. are the control
 #' variables.
 #'
-#' The standard errors assume that observations are independent, but
-#' they are robust to heteroskedasticity: they are calculated by the delta
-#' method from the estimated covariance matrix of the sample moments,
-#' which makes no assumption about the regression errors. With `cluster`,
+#' The standard errors are robust to heteroskedasticity: they are calculated by 
+#' the delta method from the estimated covariance matrix of the sample moments,
+#' which makes no homoskedasticity assumption. With `cluster`,
 #' they are also robust to correlation within clusters.
 #'
 #' @param formula An object of class "`formula`" (or one that

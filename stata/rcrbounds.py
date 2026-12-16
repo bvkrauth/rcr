@@ -72,6 +72,11 @@ LOGGER.addHandler(logging.NullHandler())
 DERIV_TOL = 1.0e-6
 DERIV_WARN_TOL = 0.01
 
+# Supported values of RCR's cov_type. "nonrobust" is a deprecated name for
+# "robust" (see normalize_cov_type). The R package checks for this constant
+# to tell whether "robust" is accepted.
+COV_TYPES = ("robust", "cluster")
+
 # Relative tolerance used by check_identified() when checking whether a
 # variance is zero.
 IDENT_TOL = 1.0e-10
@@ -99,7 +104,8 @@ class RCR:
         be an intercept.  See :func:`statsmodels.tools.add_constant`
         to add an intercept.
     weights : array_like or None
-        An optional nrows x 1 array of weights.
+        An optional nrows x 1 array of weights. Standard errors treat
+        them as sampling weights.
         Default is None.
     groupvar : array_like or None
         An optional nrows x 1 array of group ID variables for the
@@ -116,12 +122,17 @@ class RCR:
     cov_type : str
         The method used to estimate the covariance matrix
         of parameter estimates. Currently-available options
-        are 'nonrobust' (the usual standard errors for
-        a random sample) and 'cluster' (cluster-robust
-        standard errors). If cov_type is 'cluster' and groupvar
+        are 'robust' (standard errors for a random sample, which are
+        robust to heteroskedasticity) and 'cluster' (standard errors
+        that are also robust to correlation within the groups given by
+        groupvar). If cov_type is 'cluster' and groupvar
         is None, each observation is treated as its own cluster,
-        which gives heteroskedasticity-robust standard errors.
-        Default is 'nonrobust'.
+        which gives the same standard errors as 'robust'. Both use the
+        sandwich (linearization) estimator, which treats weights as
+        sampling weights. 'nonrobust' is a deprecated name for 'robust':
+        the standard errors it gave were always
+        heteroskedasticity-robust.
+        Default is 'robust'.
     vceadj : float
         Optional degrees of freedom adjustment factor. The covariance
         matrix of parameters will be multiplied by vceadj.
@@ -222,7 +233,7 @@ class RCR:
         endog,
         exog,
         rc_range=(0.0, 1.0),
-        cov_type="nonrobust",
+        cov_type="robust",
         vceadj=1.0,
         citype="conservative",
         cilevel=95,
@@ -266,6 +277,7 @@ class RCR:
         # Copy rc_range so the model does not share an array with the
         # caller (or with other models)
         self.rc_range = np.array(rc_range, dtype=float)
+        cov_type = normalize_cov_type(cov_type)
         self.cov_type = cov_type
         self.vceadj = vceadj
         self.citype = citype
@@ -300,9 +312,9 @@ class RCR:
         if cilevel is None:
             cilevel = self.cilevel
         if weights is None and self.weights is not None:
-            weights = pd.DataFrame(self.weights, columns=self.weights_name)
+            weights = pd.Series(self.weights, name=self.weights_name)
         if groupvar is None and self.groupvar is not None:
-            groupvar = pd.DataFrame(self.groupvar, columns=self.groupvar_name)
+            groupvar = pd.Series(self.groupvar, name=self.groupvar_name)
         return RCR(
             endog=endog,
             exog=exog,
@@ -333,16 +345,10 @@ class RCR:
         xyzzyx = np.ascontiguousarray(xyz[:, iu] * xyz[:, ju])[:, 1:]
         moment_vector = np.average(xyzzyx, axis=0, weights=self.weights)
         if estimate_cov:
-            if self.weights is None and self.cov_type != "cluster":
-                fac = 1 / self.nobs
-                cov_mv = fac * np.cov(xyzzyx, rowvar=False)
-            elif self.weights is not None and self.cov_type != "cluster":
-                fac = sum((self.weights / sum(self.weights)) ** 2)
-                cov_mv = fac * np.cov(xyzzyx, rowvar=False, aweights=self.weights)
-            else:
-                cov_mv = robust_cov(
-                    xyzzyx, groupvar=self.groupvar, weights=self.weights
-                )
+            # "robust" is the sandwich estimator with each observation as
+            # its own cluster, which is what "cluster" gives without groupvar
+            groupvar = self.groupvar if self.cov_type == "cluster" else None
+            cov_mv = robust_cov(xyzzyx, groupvar=groupvar, weights=self.weights)
             return moment_vector, cov_mv
         return moment_vector
 
@@ -2256,9 +2262,23 @@ def check_exog(exog, nrows):
         raise ValueError(msg)
 
 
+def normalize_cov_type(cov_type):
+    """Replaces the deprecated cov_type "nonrobust" by "robust"."""
+    if isinstance(cov_type, str) and cov_type == "nonrobust":
+        warnings.warn(
+            'cov_type="nonrobust" is deprecated; use "robust", which gives '
+            "the same standard errors. The default standard errors have "
+            "always been robust to heteroskedasticity.",
+            FutureWarning,
+            stacklevel=3,
+        )
+        return "robust"
+    return cov_type
+
+
 def check_covinfo(cov_type, vceadj):
     """Checks that cov_type and vceadj are valid."""
-    if cov_type not in ("nonrobust", "cluster"):
+    if cov_type not in COV_TYPES:
         msg = f"cov_type '{cov_type}' not yet supported."
         raise ValueError(msg)
     if not isinstance(vceadj, (float, int)):
@@ -2314,23 +2334,27 @@ def check_weights(weights, nrows):
 
 
 def robust_cov(dat, groupvar=None, weights=None):
-    """Estimates cluster-robust covariance matrix"""
-    resid = pd.DataFrame(dat - np.average(dat, weights=weights, axis=0))
+    """Estimates the covariance matrix of a (weighted) mean.
+
+    Uses the sandwich (linearization) estimator, with each observation as
+    its own cluster when groupvar is None. With weights, this is the
+    estimator usually used for sampling weights (Stata's pweights).
+    """
+    resid = dat - np.average(dat, weights=weights, axis=0)
     if weights is None:
         nobs = len(dat)
         weights = np.ones(nobs) / nobs
     else:
         nobs = sum(weights > 0.0)
         weights = weights / sum(weights)
-    umat = (np.asarray(resid).T * weights).T
+    umat = (resid.T * weights).T
     if groupvar is None:
         ubarmat = umat
         dofadj = nobs / (nobs - 1)
     else:
         ngroups = sum(pd.Series(weights).groupby(groupvar).sum() > 0)
-        # Each row's group total of the residuals
-        ubarmat = np.asarray(resid.groupby(groupvar).transform("sum"))
-        ubarmat = (ubarmat.T * weights).T
+        # Each row's group total of the weighted residuals
+        ubarmat = np.asarray(pd.DataFrame(umat).groupby(groupvar).transform("sum"))
         dofadj = ngroups / (ngroups - 1)
     out = np.dot(ubarmat.T, umat) * dofadj
     return out

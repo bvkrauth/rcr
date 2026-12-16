@@ -135,6 +135,11 @@ install_rcrpy <- function(pip = TRUE,
 #' the treatment variable, and `c1`, `c2`, etc. are the control
 #' variables.
 #'
+#' The standard errors are robust to heteroskedasticity: they are calculated by
+#' the delta method from the estimated covariance matrix of the sample moments,
+#' which makes no homoskedasticity assumption. With `cluster`,
+#' they are also robust to correlation within clusters.
+#'
 #' @param formula An object of class "`formula`" (or one that
 #'        can be coerced to that class): a symbolic description
 #'        of the model to be fitted. The details of model specification
@@ -151,10 +156,12 @@ install_rcrpy <- function(pip = TRUE,
 #' @param subset An optional vector specifying a subset of observations
 #'        to be used in the fitting process.
 #' @param weights An optional vector of weights to be used in the fitting
-#'        process.
+#'        process. Standard errors treat them as sampling weights.
 #' @param cluster An optional vector defining groups for cluster-robust
 #'        covariance matrix estimation. Like `weights`, it is looked up
 #'        first in `data`, and is subject to `subset` and `na.action`.
+#'        Without `cluster`, the standard errors are still robust to
+#'        heteroskedasticity (see 'Details').
 #' @param na.action An optional function which indicates what should happen when
 #'        the data contain `NA`s. The default is set by the `na.action` setting
 #'        of options, and is `na.fail` if that is unset. The ‘factory-fresh’
@@ -258,7 +265,7 @@ rcr <- function(formula,
   # and has the same subset and missing-value handling as the other variables
   cluster <- mf[["(cluster)"]]
   if (is.null(cluster)) {
-    cov_type <- "nonrobust"
+    cov_type <- "robust"
   } else {
     cov_type <- "cluster"
   }
@@ -332,8 +339,10 @@ rcr <- function(formula,
 #'                 cluster-robust covariance matrix estimates,
 #'                 or NULL
 #' @param cov_type The type of covariance matrix to
-#'                 estimate, either "`nonrobust`" (the
-#'                 default) or "`cluster`"
+#'                 estimate, either "`robust`" (the default, robust to
+#'                 heteroskedasticity) or "`cluster`" (also robust to
+#'                 correlation within the groups given by `groupvar`).
+#'                 "`nonrobust`" is a deprecated name for "`robust`"
 #' @param citype The confidence interval type, either
 #'               "`conservative`" (the default), "`upper`",
 #'               "`lower`", or "`Imbens-Manski`"
@@ -349,11 +358,18 @@ rcr_fit <- function(endog,
                     rc_range = c(0.0, 1.0),
                     weights = NULL,
                     groupvar = NULL,
-                    cov_type = "nonrobust",
+                    cov_type = "robust",
                     vceadj = 1.0,
                     citype = "conservative",
                     cilevel = 95) {
   check_rcrpy_version()
+  # Releases of the Python package before COV_TYPES was added call the
+  # same standard errors "nonrobust"
+  # TODO: remove when rcrpy_version_min is raised past 3.0.1
+  if (identical(cov_type, "robust") &&
+    !reticulate::py_has_attr(rcrpy, "COV_TYPES")) {
+    cov_type <- "nonrobust"
+  }
   if (!is.null(weights)) {
     weights <- reticulate::np_array(weights)
   }

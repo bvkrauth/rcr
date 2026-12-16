@@ -309,6 +309,26 @@ test_that("rcr works with weights option", {
   )
 })
 
+test_that("weighted standard errors use the sandwich estimator", {
+  skip_if_no_rcrpy()
+  # Python rcrbounds 3.0.1 and earlier used a different formula (#114)
+  skip_if_not(
+    reticulate::py_has_attr(reticulate::import("rcrbounds"), "COV_TYPES"),
+    "Python rcrbounds predates the sandwich estimator for weights"
+  )
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  wt <- 1 + (testdata$TCHID %% 3)
+  result <- rcr(f1, testdata, weights = wt)
+  result_cluster <- rcr(f1, testdata,
+    weights = wt,
+    cluster = seq_len(nrow(testdata))
+  )
+  expect_equal(vcov(result), vcov(result_cluster), tolerance = 1e-8)
+})
+
 test_that("rcr works with na.action option", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))
@@ -377,6 +397,28 @@ test_that("rcr works with cluster option", {
     result$model$`(cluster)`,
     testdata$TCHID
   )
+})
+
+test_that("default standard errors are heteroskedasticity-robust", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  result <- rcr(f1, testdata)
+  # Unweighted, they equal cluster-robust standard errors with each
+  # observation as its own cluster
+  result_cluster <- rcr(f1, testdata, cluster = seq_len(nrow(testdata)))
+  expect_equal(vcov(result), vcov(result_cluster), tolerance = 1e-8)
+  # rcr_fit() works with cov_type "robust" (the default), whichever
+  # version of the Python package is installed
+  endog <- as.matrix(testdata[, c("SAT", "Small_Class")])
+  exog <- cbind(1, as.matrix(testdata[, c(
+    "White_Asian", "Girl", "Free_Lunch", "White_Teacher",
+    "Teacher_Experience", "Masters_Degree"
+  )]))
+  fit <- rcr_fit(endog, exog, cov_type = "robust")
+  expect_equal(fit$cov_params, unname(vcov(result)), tolerance = 1e-8)
 })
 
 test_that("rcr finds cluster variable in data", {

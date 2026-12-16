@@ -87,6 +87,13 @@ to indicate that there is no upper (lower) bound.  For example {cmd: lambda(. 1)
 
 {dlgtab:SE}
 
+{pstd}
+By default, the standard errors assume that the observations are independent, but they
+do not assume homoskedasticity: they are robust to heteroskedasticity.  They are
+calculated by the delta method from the estimated covariance matrix of the sample
+moments, which does not depend on any assumption about the regression errors.
+{p_end}
+
 {phang}
 {opth cluster(varname)};  specifies that the standard errors allow for intragroup correlation, relaxing the usual requirement
         that the observations be independent.  That is, the observations are independent across groups (clusters) but not

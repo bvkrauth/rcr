@@ -564,3 +564,15 @@ def test_rf_robust_is_cluster_without_groupvar(model):
     results_cluster = model.fit(cov_type="cluster")
     assert results.model.cov_type == "robust"
     assert results_cluster.cov_params == pytest.approx(results.cov_params, rel=1e-8)
+
+
+def test_rf_kwargs_keep_weights_and_groups(endog, exog, weights, clusters):
+    """fit() with arguments keeps the model's weights and groups, whether
+    or not they have names"""
+    for wts, grp in [(weights, clusters), (np.asarray(weights), np.asarray(clusters))]:
+        model = RCR(endog, exog, weights=wts, groupvar=grp, cov_type="cluster")
+        results = model.fit(rc_range=np.array([0.0, 2.0]))
+        assert all(results.model.weights == model.weights)
+        assert all(results.model.groupvar == model.groupvar)
+        assert results.model.weights_name == model.weights_name
+        assert results.model.groupvar_name == model.groupvar_name

@@ -310,9 +310,9 @@ class RCR:
         if cilevel is None:
             cilevel = self.cilevel
         if weights is None and self.weights is not None:
-            weights = pd.DataFrame(self.weights, columns=self.weights_name)
+            weights = pd.Series(self.weights, name=self.weights_name)
         if groupvar is None and self.groupvar is not None:
-            groupvar = pd.DataFrame(self.groupvar, columns=self.groupvar_name)
+            groupvar = pd.Series(self.groupvar, name=self.groupvar_name)
         return RCR(
             endog=endog,
             exog=exog,

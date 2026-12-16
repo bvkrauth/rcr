@@ -38,7 +38,7 @@ allowed for the upper bound.}
 to be used in the fitting process.}
 
 \item{weights}{An optional vector of weights to be used in the fitting
-process.}
+process. Standard errors treat them as sampling weights.}
 
 \item{cluster}{An optional vector defining groups for cluster-robust
 covariance matrix estimation. Like \code{weights}, it is looked up

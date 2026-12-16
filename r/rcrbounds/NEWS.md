@@ -45,6 +45,13 @@ First release on CRAN.
 
 ## Bug fixes
 
+* With weights, the standard errors now use the sandwich (linearization)
+  estimator, which treats the weights as sampling weights, with or
+  without `cluster` (#114). Before, the standard errors without `cluster`
+  used a different formula, and those with both `cluster` and `weights`
+  did not add up the weighted scores within each cluster. This fix is in
+  the rcrbounds Python package, so it needs a version released after
+  3.0.1.
 * `cluster` is now evaluated like `weights`: it can name a column of
   `data`, and it is subject to `subset` and `na.action`. Before,
   `cluster = id` failed unless `id` existed outside `data`, and clustering

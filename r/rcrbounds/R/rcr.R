@@ -135,7 +135,7 @@ install_rcrpy <- function(pip = TRUE,
 #' the treatment variable, and `c1`, `c2`, etc. are the control
 #' variables.
 #'
-#' The standard errors are robust to heteroskedasticity: they are calculated by 
+#' The standard errors are robust to heteroskedasticity: they are calculated by
 #' the delta method from the estimated covariance matrix of the sample moments,
 #' which makes no homoskedasticity assumption. With `cluster`,
 #' they are also robust to correlation within clusters.
@@ -156,7 +156,7 @@ install_rcrpy <- function(pip = TRUE,
 #' @param subset An optional vector specifying a subset of observations
 #'        to be used in the fitting process.
 #' @param weights An optional vector of weights to be used in the fitting
-#'        process.
+#'        process. Standard errors treat them as sampling weights.
 #' @param cluster An optional vector defining groups for cluster-robust
 #'        covariance matrix estimation. Like `weights`, it is looked up
 #'        first in `data`, and is subject to `subset` and `na.action`.

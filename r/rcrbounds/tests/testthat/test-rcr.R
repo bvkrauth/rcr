@@ -309,6 +309,26 @@ test_that("rcr works with weights option", {
   )
 })
 
+test_that("weighted standard errors use the sandwich estimator", {
+  skip_if_no_rcrpy()
+  # Python rcrbounds 3.0.1 and earlier used a different formula (#114)
+  skip_if_not(
+    reticulate::py_has_attr(reticulate::import("rcrbounds"), "COV_TYPES"),
+    "Python rcrbounds predates the sandwich estimator for weights"
+  )
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  wt <- 1 + (testdata$TCHID %% 3)
+  result <- rcr(f1, testdata, weights = wt)
+  result_cluster <- rcr(f1, testdata,
+    weights = wt,
+    cluster = seq_len(nrow(testdata))
+  )
+  expect_equal(vcov(result), vcov(result_cluster), tolerance = 1e-8)
+})
+
 test_that("rcr works with na.action option", {
   skip_if_no_rcrpy()
   testdata <- readRDS(test_path("testdata.rds"))

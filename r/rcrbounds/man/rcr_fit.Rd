@@ -31,7 +31,7 @@ lambda. \code{-Inf} is allowed for the lower bound, and \code{Inf} is
 allowed for the upper bound.}
 
 \item{weights}{An optional vector of weights to be used in the fitting
-process.}
+process. Standard errors treat them as sampling weights.}
 
 \item{groupvar}{An optional cluster ID variable for
 cluster-robust covariance matrix estimates,

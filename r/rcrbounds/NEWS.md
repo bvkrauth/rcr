@@ -34,6 +34,11 @@ First release on CRAN.
 * Warnings from the Python code (such as "Inaccurate SE") are now issued
   as R warnings, so they can be caught with `suppressWarnings()` or
   `tryCatch()`. Before, Python printed them to the console directly.
+* The documentation now says that the default standard errors are robust
+  to heteroskedasticity, as they always have been, and that `cluster`
+  also makes them robust to correlation within clusters (#104, #107).
+  `rcr_fit()`'s `cov_type` is now `"robust"` by default; `"nonrobust"`,
+  the old name for the same standard errors, is deprecated.
 * `rcr()` checks its formula and `rc_range` and gives clear error messages.
 * `confint()` and `summary()` check `level` and `citype`. In particular,
   `level = 95` is now an error rather than a table of `NaN`.

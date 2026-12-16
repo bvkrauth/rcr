@@ -42,7 +42,9 @@ process.}
 
 \item{cluster}{An optional vector defining groups for cluster-robust
 covariance matrix estimation. Like \code{weights}, it is looked up
-first in \code{data}, and is subject to \code{subset} and \code{na.action}.}
+first in \code{data}, and is subject to \code{subset} and \code{na.action}.
+Without \code{cluster}, the standard errors are still robust to
+heteroskedasticity (see 'Details').}
 
 \item{na.action}{An optional function which indicates what should happen when
 the data contain \code{NA}s. The default is set by the \code{na.action} setting
@@ -100,6 +102,12 @@ The \code{formula} argument should be in the form
 where \code{outcome} is the outcome variable, \code{treatment} is
 the treatment variable, and \code{c1}, \code{c2}, etc. are the control
 variables.
+
+The standard errors assume that observations are independent, but
+they are robust to heteroskedasticity: they are calculated by the delta
+method from the estimated covariance matrix of the sample moments,
+which makes no assumption about the regression errors. With \code{cluster},
+they are also robust to correlation within clusters.
 }
 \examples{
 \dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}

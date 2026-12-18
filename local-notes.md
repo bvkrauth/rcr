@@ -367,7 +367,12 @@ To update the R program:
    the Python code in the repository.
 3. Update the documentation by executing:  
    `devtools::document()`
-4. Update the version number in `DESCRIPTION`.
+4. Update the version number in `DESCRIPTION`, removing the `.9000` of
+   the development version (for example, 0.99.9000 becomes 1.0.0), and
+   change the "(development version)" heading in `NEWS.md` to the release
+   number. After the release, add `.9000` to the version and a new
+   "(development version)" heading, so the code on `devel` is never
+   mistaken for a release.
 5. Update the year in `LICENSE` and `LICENSE.md`.
 6. Test the package by executing:  
    `devtools::test()`

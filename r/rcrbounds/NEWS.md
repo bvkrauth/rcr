@@ -18,6 +18,13 @@ First release on CRAN, planned as version 1.0.0.
 
 ## New features and improvements
 
+* `confint()`, `summary()` and `effect_test()` compute the confidence
+  interval and test for the causal effect with the rcrbounds Python
+  package's own code, rather than a copy in R, so the R and Python
+  results always agree (#111). They still work on `rcr` objects that
+  have no Python object (loaded from a file, or estimated with
+  `pyobj = FALSE`), since they need only the coefficients and their
+  covariance matrix. `effect_test()` checks that `h0` is a single number.
 * New `rc_curve()` returns the `lambda(beta_x)` function as a data frame,
   for plotting with other graphics packages such as ggplot2. It is the
   counterpart of the `details` option in Stata (#109).

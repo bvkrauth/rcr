@@ -663,55 +663,29 @@ check_ci_args <- function(level, citype) {
   invisible(NULL)
 }
 
+# Python results object (RCRResults) for the estimates in an rcr object.
+# The confidence intervals and tests need only the coefficients and their
+# covariance matrix, so this works whether or not the rcr object has a
+# usable Python object (for example, after saveRDS() and readRDS()), and
+# keeps a single implementation of the calculations, in Python (#111).
+py_results <- function(object) {
+  check_rcrpy_version()
+  rcrpy$RCRResults(
+    model = NULL,
+    params = reticulate::np_array(unname(as.numeric(object$coefficients))),
+    cov_params = reticulate::np_array(unname(as.matrix(object$cov.unscaled))),
+    details = NULL
+  )
+}
+
 effect_ci <- function(object,
                       citype = "conservative",
                       level = 0.95) {
   check_ci_args(level, citype)
-  cf <- object$coefficients[4:5]
-  vcf <- object$cov.unscaled[4:5, 4:5]
-  ses <- sqrt(diag(vcf))
-  ci <- NULL
-  if (citype == "conservative") {
-    a <- (1 - level) / 2
-    a <- c(a, 1 - a)
-    fac <- stats::qnorm(a)
-    ci <- cf + fac * ses
-  }
-  if (citype == "lower") {
-    a <- c(0, level)
-    fac <- stats::qnorm(a)
-    ci <- cf + fac * ses
-  }
-  if (citype == "upper") {
-    a <- c(1 - level, 1)
-    fac <- stats::qnorm(a)
-    ci <- cf + fac * ses
-  }
-  if (citype == "Imbens-Manski") {
-    cv_min <- stats::qnorm(1 - (1 - level))
-    cv_max <- stats::qnorm(1 - (1 - level) / 2)
-    cv_mid <- cv_min
-    delta <- (cf[2] - cf[1]) / max(ses)
-    if (is.finite(delta)) {
-      while ((cv_max - cv_min) > 0.000001) {
-        cv_mid <- (cv_min + cv_max) / 2.0
-        if (stats::pnorm(cv_mid + delta) -
-          stats::pnorm(-cv_mid) < level) {
-          cv_min <- cv_mid
-        } else {
-          cv_max <- cv_mid
-        }
-      }
-    }
-    ci <- cf
-    ci[1] <- cf[1] - cv_mid * ses[1]
-    ci[2] <- cf[2] + cv_mid * ses[2]
-  }
-  if (is.null(ci)) {
-    msg <- paste("Invalid citype:", citype)
-    stop(msg)
-  }
-  ci
+  ci <- with_py_warnings(
+    py_results(object)$effect_ci(cilevel = 100 * level, citype = citype)
+  )
+  as.numeric(ci)
 }
 
 #' Hypothesis testing for RCR causal effect
@@ -743,27 +717,10 @@ effect_ci <- function(object,
 #' effect_test(result, 8.0)
 #' @export
 effect_test <- function(object, h0 = 0.0) {
-  pmin <- 0.0
-  pmid <- 0.5
-  pmax <- 1.0
-  if (h0 >= object$coefficients[4] && h0 <= object$coefficients[5]) {
-    pvalue <- 1.0
-  } else {
-    while (pmax - pmin > 0.0000001) {
-      pmid <- (pmax + pmin) / 2.0
-      ci <- effect_ci(object,
-        citype = "Imbens-Manski",
-        level = pmid
-      )
-      if (h0 >= ci[1] && h0 <= ci[2]) {
-        pmax <- pmid
-      } else {
-        pmin <- pmid
-      }
-    }
-    pvalue <- 1.0 - pmin
+  if (!is.numeric(h0) || length(h0) != 1 || is.na(h0)) {
+    stop("h0 must be a single number")
   }
-  pvalue
+  with_py_warnings(py_results(object)$test_effect(h0_value = as.numeric(h0)))
 }
 
 

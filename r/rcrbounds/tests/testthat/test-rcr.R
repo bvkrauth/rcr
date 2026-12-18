@@ -1203,3 +1203,50 @@ test_that("rc_curve returns the lambda(beta_x) function", {
   rcr2 <- rcr(f1, data = testdata, pyobj = FALSE)
   expect_error(rc_curve(rcr2), "saved python object")
 })
+
+
+test_that("confint, summary and effect_test work without the Python object", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, data = testdata)
+  # saved and reloaded, so the Python object is gone
+  path <- tempfile(fileext = ".rds")
+  saveRDS(rcr1, path)
+  rcr2 <- readRDS(path)
+  expect_true(reticulate::py_is_null_xptr(rcr2$pyobj))
+  # estimated without the Python object
+  rcr3 <- rcr(f1, data = testdata, pyobj = FALSE)
+  for (citype in c("conservative", "upper", "lower", "Imbens-Manski")) {
+    expected <- confint(rcr1, citype = citype, level = 0.9)
+    expect_equal(confint(rcr2, citype = citype, level = 0.9), expected)
+    expect_equal(confint(rcr3, citype = citype, level = 0.9), expected)
+  }
+  expect_equal(summary(rcr2)$coefficients, summary(rcr1)$coefficients)
+  expect_equal(summary(rcr2)$effect_ci, summary(rcr1)$effect_ci)
+  expect_equal(effect_test(rcr2, h0 = 4), effect_test(rcr1, h0 = 4))
+  expect_equal(effect_test(rcr3, h0 = 4), effect_test(rcr1, h0 = 4))
+})
+
+
+test_that("effect CIs and tests match the Python results", {
+  skip_if_no_rcrpy()
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  rcr1 <- rcr(f1, data = testdata, vceadj = 0.85)
+  for (citype in c("conservative", "upper", "lower", "Imbens-Manski")) {
+    expect_equal(
+      as.vector(confint(rcr1, "effect", citype = citype, level = 0.9)),
+      as.vector(rcr1$pyobj$effect_ci(cilevel = 90, citype = citype))
+    )
+  }
+  for (h0 in c(0, 4, 5.2, 10)) {
+    expect_equal(effect_test(rcr1, h0), rcr1$pyobj$test_effect(h0))
+  }
+  expect_error(effect_test(rcr1, h0 = "a"), "h0 must be a single number")
+  expect_error(effect_test(rcr1, h0 = c(1, 2)), "h0 must be a single number")
+})

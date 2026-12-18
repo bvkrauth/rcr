@@ -13,7 +13,7 @@ rcr(
   cluster = NULL,
   na.action,
   model = TRUE,
-  pyobj = TRUE,
+  pyobj = FALSE,
   vceadj = 1
 )
 }
@@ -52,11 +52,15 @@ of options, and is \code{na.fail} if that is unset. The ‘factory-fresh’
 default is \code{na.omit}. Another possible value is \code{NULL}, no action.
 Value \code{na.exclude} can be useful.}
 
-\item{model, pyobj}{Optional logicals. If \code{TRUE}, the corresponding
-intermediate components of the fit (the model frame and the Python
-object) are returned. None of the methods for \code{rcr} objects need
-the Python object, which does not survive \code{\link[=saveRDS]{saveRDS()}}: it is only
-for direct access to the Python package's results.}
+\item{model}{An optional logical. If \code{TRUE} (the default), the model
+frame used in the fit is returned as the \code{model} component.}
+
+\item{pyobj}{An optional logical. If \code{TRUE}, the Python results object
+(an \code{RCRResults} object from the rcrbounds Python package) is
+returned as the \code{pyobj} component, for direct access to the Python
+package's methods. The default is \code{FALSE}, since none of the
+methods for \code{rcr} objects need it, and it does not survive
+\code{\link[=saveRDS]{saveRDS()}} and \code{\link[=readRDS]{readRDS()}}.}
 
 \item{vceadj}{An optional adjustment factor to perform degrees-of-freedom
 adjustments for the estimated covariance matrix.  That is,
@@ -86,8 +90,8 @@ parameter.}
 \item{\code{moments}}{the moment vector: the (weighted) averages of the
 cross products of the variables, which are all that the estimates
 use from the data. \code{\link[=rc_curve]{rc_curve()}} and \code{\link[=plot.rcr]{plot.rcr()}} use it.}
-\item{\code{pyobj}}{if requested (the default), a pointer to the Python object
-returned by \code{\link[=rcr_fit]{rcr_fit()}}. }
+\item{\code{pyobj}}{if requested with \code{pyobj = TRUE}, the Python object
+returned by \code{\link[=rcr_fit]{rcr_fit()}}.}
 }
 }
 \description{

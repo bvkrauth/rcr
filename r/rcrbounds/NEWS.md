@@ -4,6 +4,9 @@ First release on CRAN, planned as version 1.0.0.
 
 ## Breaking changes
 
+* `rcr()` no longer keeps the Python object by default (`pyobj = FALSE`),
+  since no method needs it. Use `pyobj = TRUE` for direct access to the
+  Python package's results.
 * `summary()` labels its test statistics "z value" and "Pr(>|z|)" rather
   than "t value" and "Pr(>|t|)", since the p-values are based on the
   normal distribution.

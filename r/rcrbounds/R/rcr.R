@@ -167,11 +167,14 @@ install_rcrpy <- function(pip = TRUE,
 #'        of options, and is `na.fail` if that is unset. The ‘factory-fresh’
 #'        default is `na.omit`. Another possible value is `NULL`, no action.
 #'        Value `na.exclude` can be useful.
-#' @param model,pyobj Optional logicals. If `TRUE`, the corresponding
-#'        intermediate components of the fit (the model frame and the Python
-#'        object) are returned. None of the methods for `rcr` objects need
-#'        the Python object, which does not survive [saveRDS()]: it is only
-#'        for direct access to the Python package's results.
+#' @param model An optional logical. If `TRUE` (the default), the model
+#'        frame used in the fit is returned as the `model` component.
+#' @param pyobj An optional logical. If `TRUE`, the Python results object
+#'        (an `RCRResults` object from the rcrbounds Python package) is
+#'        returned as the `pyobj` component, for direct access to the Python
+#'        package's methods. The default is `FALSE`, since none of the
+#'        methods for `rcr` objects need it, and it does not survive
+#'        [saveRDS()] and [readRDS()].
 #' @param vceadj An optional adjustment factor to perform degrees-of-freedom
 #'        adjustments for the estimated covariance matrix.  That is,
 #'        the estimated covariance matrix will be multiplied by the value of
@@ -198,8 +201,8 @@ install_rcrpy <- function(pip = TRUE,
 #'   \item{`moments`}{the moment vector: the (weighted) averages of the
 #'     cross products of the variables, which are all that the estimates
 #'     use from the data. [rc_curve()] and [plot.rcr()] use it.}
-#'   \item{`pyobj`}{if requested (the default), a pointer to the Python object
-#'          returned by [rcr_fit()]. }
+#'   \item{`pyobj`}{if requested with `pyobj = TRUE`, the Python object
+#'          returned by [rcr_fit()].}
 #' }
 #' @seealso [rcr_fit()] the lower-level model fitting command,
 #'          [coefficients()] to retrieve coefficient estimates,
@@ -228,7 +231,7 @@ rcr <- function(formula,
                 cluster = NULL,
                 na.action,
                 model = TRUE,
-                pyobj = TRUE,
+                pyobj = FALSE,
                 vceadj = 1.0) {
   contrasts <- NULL
   cl <- match.call()
@@ -274,6 +277,7 @@ rcr <- function(formula,
   } else {
     cov_type <- "cluster"
   }
+  pyobj_default <- missing(pyobj)
   result <- list()
   if ((!is.numeric(rc_range)) | (length(rc_range) != 2)) {
     stop("Invalid rc_range")
@@ -297,12 +301,16 @@ rcr <- function(formula,
   if (model) {
     result$model <- mf
   }
-  if (pyobj) {
-    result$pyobj <- python_result
-  }
-  # Python releases before rc_curve() have no public moment_vector()
+  # Python releases before rc_curve() have no public moment_vector(), and
+  # plot() needs the Python object instead, so keep it unless asked not to
+  # (TODO: remove this when rcrpy_version_min is raised past 3.0.1)
   if (reticulate::py_has_attr(rcrpy, "rc_curve")) {
     result$moments <- as.numeric(python_result$model$moment_vector())
+  } else if (pyobj_default) {
+    pyobj <- TRUE
+  }
+  if (pyobj) {
+    result$pyobj <- python_result
   }
   result$weights <- weights
   result$cluster <- cluster

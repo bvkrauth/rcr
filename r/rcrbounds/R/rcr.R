@@ -767,11 +767,62 @@ effect_test <- function(object, h0 = 0.0) {
 }
 
 
+#' Values of the relative correlation function
+#'
+#' `rc_curve()` calculates `lambda(beta_x)`, the relative correlation
+#' (`rc`) implied by each value of the causal effect `beta_x`, for an
+#' estimated RCR model. This is the curve drawn by [plot.rcr()], and the
+#' counterpart of the `details` option in Stata's `rcr` command. Use it to
+#' draw the curve with other graphics packages, such as ggplot2.
+#'
+#' The function has a pole at `effectInf`, so if `effectInf` is within the
+#' range of `effect`, a row with `effect` equal to `effectInf` and `rc`
+#' equal to `NA` is added. This breaks the curve at the pole when it is
+#' drawn as a line.
+#'
+#' Like [plot.rcr()], `rc_curve()` uses the Python object saved in the
+#' `rcr` object, so it is best used in the same R session in which the
+#' model was estimated.
+#'
+#' @param object An object of class "`rcr`", usually the result of a call
+#'        to [rcr()].
+#' @param effect A numeric vector of values of `beta_x`.
+#' @returns A data frame with columns `effect` (the values of `beta_x`,
+#'   sorted) and `rc` (the corresponding values of `lambda(beta_x)`).
+#' @seealso [plot.rcr()] to plot the curve
+#' @examplesIf reticulate::py_module_available("rcrbounds")
+#' result <- rcr(weight ~ Time | Diet, ChickWeight)
+#' curve <- rc_curve(result, effect = seq(0, 20, length.out = 200))
+#' head(curve)
+#' @export
+rc_curve <- function(object,
+                     effect = seq(-50, 50, length.out = 100)) {
+  check_pyobj(object)
+  if (!is.numeric(effect) || length(effect) < 1 || anyNA(effect)) {
+    stop("effect must be a numeric vector with no missing values")
+  }
+  vals <- with_py_warnings(
+    object$pyobj$model$rcvals(reticulate::np_array(as.numeric(effect)), TRUE)
+  )
+  data.frame(
+    effect = as.numeric(vals[[2]]),
+    rc = as.numeric(vals[[1]])
+  )
+}
+
+# Stops if an rcr object has no usable Python object
+check_pyobj <- function(object) {
+  if (is.null(object$pyobj) || reticulate::py_is_null_xptr(object$pyobj)) {
+    stop("RCR object does not have a saved python object, re-run rcr")
+  }
+}
+
 #' Plot method for RCR results
 #'
-#' `plot.rcr()` plots the main results of estimating an RCR model. The plot
-#' will display three elements: the `lambda(beta_x)` function, the value of
-#' `effectInf`, and the value of `rcInf`.
+#' `plot.rcr()` plots the main results of estimating an RCR model: the
+#' `lambda(beta_x)` function, the value of `effectInf`, and the value of
+#' `rcInf`. Optionally, it also shades the assumed range of `rc` and the
+#' identified set for the effect, and adds a legend.
 #'
 #' It is recommended that you create an initial plot with the default
 #' values of `xlim` and `ylim`, and then adjust these values as needed
@@ -783,6 +834,9 @@ effect_test <- function(object, h0 = 0.0) {
 #' reason for this is that it uses Python code embedded in the
 #' `rcr` object, and this code will typically not be available if the
 #' current Python session ends (e.g., by an end in the R session).
+#'
+#' To draw the plot with other graphics packages, get the values of the
+#' `lambda(beta_x)` function from [rc_curve()].
 #'
 #' @param x An object of class "`rcr`", usually the result of a call
 #'        to `rcr`
@@ -804,10 +858,29 @@ effect_test <- function(object, h0 = 0.0) {
 #'            through the provided line types. Line types can be provided as
 #'            simple names, or in any other form described in the "Line Type
 #'            Specification" section of the documentation for [par()].
+#' @param effect_inf_line,rc_inf_line Logical. Should the lines depicting
+#'        `effectInf` and `rcInf` be drawn?
+#' @param idset Logical. Should the plot shade the assumed range of `rc`
+#'        (a horizontal band) and the identified set for the effect
+#'        (a vertical band)?
+#' @param idcol A vector of two colors for the shaded areas: `idcol[1]`
+#'        for the range of `rc` and `idcol[2]` for the identified set.
+#'        Use semi-transparent colors so the curve and the other band
+#'        remain visible.
+#' @param legend Either `FALSE` (no legend), `TRUE` (a legend in the top
+#'        right corner) or a position keyword for [legend()], such as
+#'        `"bottomleft"`.
+#' @param legend_args An optional list of further arguments for [legend()],
+#'        which override the defaults, such as `list(cex = 0.6)` for
+#'        smaller text or `list(bg = NA)` for a transparent background.
 #' @param ... Additional graphical parameters to be passed on to
-#'            [plot.default()].
+#'            [plot.default()], such as `main` for a title.
 #' @returns `plot.rcr()` returns its input object `x` invisibly.
-#' @seealso [rcr()] to estimate the model
+#' @seealso [rcr()] to estimate the model, [rc_curve()] for the values
+#'   of the `lambda(beta_x)` function
+#' @examplesIf reticulate::py_module_available("rcrbounds")
+#' result <- rcr(weight ~ Time | Diet, ChickWeight)
+#' plot(result, xlim = c(0, 20), idset = TRUE, legend = TRUE)
 #' @export
 plot.rcr <- function(x,
                      xlab = expression(beta[x]),
@@ -816,22 +889,40 @@ plot.rcr <- function(x,
                      ylim = NULL,
                      col = "black",
                      lty = c("solid", "dotted", "dashed"),
+                     effect_inf_line = TRUE,
+                     rc_inf_line = TRUE,
+                     idset = FALSE,
+                     idcol = c("#4682B440", "#4682B480"),
+                     legend = FALSE,
+                     legend_args = list(),
                      ...) {
-  # No python object
-  if (is.null(x$pyobj)) {
-    stop("RCR object does not have a saved python object, re-run rcr")
+  check_pyobj(x)
+  for (arg in c("effect_inf_line", "rc_inf_line", "idset")) {
+    val <- get(arg)
+    if (!is.logical(val) || length(val) != 1 || is.na(val)) {
+      stop(arg, " must be TRUE or FALSE")
+    }
   }
-  if (reticulate::py_is_null_xptr(x$pyobj)) {
-    stop("RCR object does not have a saved python object, re-run rcr")
+  if (isTRUE(legend)) {
+    legend <- "topright"
+  } else if (isFALSE(legend)) {
+    legend <- NULL
+  } else if (!is.character(legend) || length(legend) != 1) {
+    stop("legend must be TRUE, FALSE, or a position keyword such as \"topright\"")
+  }
+  if (!is.list(legend_args) ||
+    (length(legend_args) > 0 &&
+      (is.null(names(legend_args)) || any(names(legend_args) == "")))) {
+    stop("legend_args must be a named list")
   }
   # Extend colors and line types
   colors <- rep_len(col, 3)
   ltypes <- rep_len(lty, 3)
+  idcol <- rep_len(idcol, 2)
   # Get function values
-  xvals <- seq(xlim[1], xlim[2], length.out = 100)
-  rcvals <- with_py_warnings(x$pyobj$model$rcvals(xvals, TRUE))
+  curve <- rc_curve(x, seq(xlim[1], xlim[2], length.out = 100))
   # Plot function values
-  plot(rcvals[[2]], rcvals[[1]],
+  plot(curve$effect, curve$rc,
     type = "l",
     xlab = xlab,
     ylab = ylab,
@@ -840,9 +931,45 @@ plot.rcr <- function(x,
     ylim = ylim,
     ...
   )
+  plotrange <- graphics::par("usr")
+  # Legend entries for the elements that are drawn
+  leg <- list(
+    text = list(expression(lambda(beta[x]))),
+    col = colors[1], lty = ltypes[1], fill = NA, border = NA
+  )
+  add_leg <- function(text, col, lty, fill) {
+    leg$text <<- c(leg$text, list(text))
+    leg$col <<- c(leg$col, col)
+    leg$lty <<- c(leg$lty, lty)
+    leg$fill <<- c(leg$fill, fill)
+    leg$border <<- c(leg$border, if (is.na(fill)) NA else "black")
+  }
+  # Shade the range of rc and the identified set, clipped to the plot
+  if (idset) {
+    clip <- function(v, lo, hi) pmin(pmax(v, lo), hi)
+    rc_range <- x$rc_range
+    if (is.null(rc_range)) {
+      # rcr objects from earlier versions of the package
+      rc_range <- as.numeric(reticulate::py_to_r(x$pyobj$model$rc_range))
+    }
+    graphics::rect(plotrange[1], clip(rc_range[1], plotrange[3], plotrange[4]),
+      plotrange[2], clip(rc_range[2], plotrange[3], plotrange[4]),
+      col = idcol[1], border = NA
+    )
+    graphics::rect(clip(x$coefficients[4], plotrange[1], plotrange[2]),
+      plotrange[3],
+      clip(x$coefficients[5], plotrange[1], plotrange[2]),
+      plotrange[4],
+      col = idcol[2], border = NA
+    )
+    # Redraw the curve on top of the shading
+    graphics::lines(curve$effect, curve$rc, col = colors[1], lty = ltypes[1])
+    add_leg(expression(paste(lambda, " range")), NA, NA, idcol[1])
+    add_leg("Identified set", NA, NA, idcol[2])
+  }
   # Add vertical line at effectInf
   effect_inf <- x$coefficients[2]
-  if (effect_inf >= min(xlim) && effect_inf <= max(xlim)) {
+  if (effect_inf_line && effect_inf >= min(xlim) && effect_inf <= max(xlim)) {
     graphics::abline(
       v = effect_inf,
       lty = ltypes[2],
@@ -853,11 +980,11 @@ plot.rcr <- function(x,
       at = effect_inf,
       col = colors[2]
     )
+    add_leg(expression(beta[x]^infinity), colors[2], ltypes[2], NA)
   }
   # Add horizontal line at rcInf
   rc_inf <- x$coefficients[1]
-  plotrange <- graphics::par("usr")
-  if (rc_inf >= plotrange[3] && rc_inf <= plotrange[4]) {
+  if (rc_inf_line && rc_inf >= plotrange[3] && rc_inf <= plotrange[4]) {
     graphics::abline(
       h = rc_inf,
       lty = ltypes[3],
@@ -868,6 +995,23 @@ plot.rcr <- function(x,
       at = rc_inf,
       col = colors[3]
     )
+    add_leg(expression(lambda^infinity), colors[3], ltypes[3], NA)
+  }
+  if (!is.null(legend)) {
+    args <- list(legend,
+      legend = do.call(c, leg$text),
+      col = leg$col,
+      lty = leg$lty,
+      fill = leg$fill,
+      border = leg$border,
+      bg = "white",
+      cex = 0.8,
+      y.intersp = 0.9,
+      seg.len = 1.5,
+      inset = 0.01
+    )
+    args[names(legend_args)] <- legend_args
+    do.call(graphics::legend, args)
   }
   # Return original object invisibly
   invisible(x)

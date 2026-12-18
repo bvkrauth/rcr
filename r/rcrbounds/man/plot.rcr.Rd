@@ -12,6 +12,12 @@
   ylim = NULL,
   col = "black",
   lty = c("solid", "dotted", "dashed"),
+  effect_inf_line = TRUE,
+  rc_inf_line = TRUE,
+  idset = FALSE,
+  idcol = c("#4682B440", "#4682B480"),
+  legend = FALSE,
+  legend_args = list(),
   ...
 )
 }
@@ -41,16 +47,37 @@ through the provided line types. Line types can be provided as
 simple names, or in any other form described in the "Line Type
 Specification" section of the documentation for \code{\link[=par]{par()}}.}
 
+\item{effect_inf_line, rc_inf_line}{Logical. Should the lines depicting
+\code{effectInf} and \code{rcInf} be drawn?}
+
+\item{idset}{Logical. Should the plot shade the assumed range of \code{rc}
+(a horizontal band) and the identified set for the effect
+(a vertical band)?}
+
+\item{idcol}{A vector of two colors for the shaded areas: \code{idcol[1]}
+for the range of \code{rc} and \code{idcol[2]} for the identified set.
+Use semi-transparent colors so the curve and the other band
+remain visible.}
+
+\item{legend}{Either \code{FALSE} (no legend), \code{TRUE} (a legend in the top
+right corner) or a position keyword for \code{\link[=legend]{legend()}}, such as
+\code{"bottomleft"}.}
+
+\item{legend_args}{An optional list of further arguments for \code{\link[=legend]{legend()}},
+which override the defaults, such as \code{list(cex = 0.6)} for
+smaller text or \code{list(bg = NA)} for a transparent background.}
+
 \item{...}{Additional graphical parameters to be passed on to
-\code{\link[=plot.default]{plot.default()}}.}
+\code{\link[=plot.default]{plot.default()}}, such as \code{main} for a title.}
 }
 \value{
 \code{plot.rcr()} returns its input object \code{x} invisibly.
 }
 \description{
-\code{plot.rcr()} plots the main results of estimating an RCR model. The plot
-will display three elements: the \code{lambda(beta_x)} function, the value of
-\code{effectInf}, and the value of \code{rcInf}.
+\code{plot.rcr()} plots the main results of estimating an RCR model: the
+\code{lambda(beta_x)} function, the value of \code{effectInf}, and the value of
+\code{rcInf}. Optionally, it also shades the assumed range of \code{rc} and the
+identified set for the effect, and adds a legend.
 }
 \details{
 It is recommended that you create an initial plot with the default
@@ -63,7 +90,17 @@ command, and ideally shortly after you create the object. The
 reason for this is that it uses Python code embedded in the
 \code{rcr} object, and this code will typically not be available if the
 current Python session ends (e.g., by an end in the R session).
+
+To draw the plot with other graphics packages, get the values of the
+\code{lambda(beta_x)} function from \code{\link[=rc_curve]{rc_curve()}}.
+}
+\examples{
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
+result <- rcr(weight ~ Time | Diet, ChickWeight)
+plot(result, xlim = c(0, 20), idset = TRUE, legend = TRUE)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=rcr]{rcr()}} to estimate the model
+\code{\link[=rcr]{rcr()}} to estimate the model, \code{\link[=rc_curve]{rc_curve()}} for the values
+of the \code{lambda(beta_x)} function
 }

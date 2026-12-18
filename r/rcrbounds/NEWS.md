@@ -18,6 +18,11 @@ First release on CRAN, planned as version 1.0.0.
 
 ## New features and improvements
 
+* `rcr()` stores the moment vector (`moments`), and `plot()` and
+  `rc_curve()` calculate the `lambda(beta_x)` function from it, so they
+  work on `rcr` objects loaded from a file or estimated with
+  `pyobj = FALSE`. No method needs the Python object any more. This needs
+  a version of the rcrbounds Python package released after 3.0.1.
 * `confint()`, `summary()` and `effect_test()` compute the confidence
   interval and test for the causal effect with the rcrbounds Python
   package's own code, rather than a copy in R, so the R and Python

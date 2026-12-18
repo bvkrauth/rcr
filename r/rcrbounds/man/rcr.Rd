@@ -54,7 +54,9 @@ Value \code{na.exclude} can be useful.}
 
 \item{model, pyobj}{Optional logicals. If \code{TRUE}, the corresponding
 intermediate components of the fit (the model frame and the Python
-object) are returned.}
+object) are returned. None of the methods for \code{rcr} objects need
+the Python object, which does not survive \code{\link[=saveRDS]{saveRDS()}}: it is only
+for direct access to the Python package's results.}
 
 \item{vceadj}{An optional adjustment factor to perform degrees-of-freedom
 adjustments for the estimated covariance matrix.  That is,
@@ -81,6 +83,9 @@ if there are weights).}
 \item{\code{ngroups}}{(where relevant) the number of clusters.}
 \item{\code{rc_range}}{the assumed range for the relative correlation
 parameter.}
+\item{\code{moments}}{the moment vector: the (weighted) averages of the
+cross products of the variables, which are all that the estimates
+use from the data. \code{\link[=rc_curve]{rc_curve()}} and \code{\link[=plot.rcr]{plot.rcr()}} use it.}
 \item{\code{pyobj}}{if requested (the default), a pointer to the Python object
 returned by \code{\link[=rcr_fit]{rcr_fit()}}. }
 }

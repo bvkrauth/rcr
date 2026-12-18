@@ -1,6 +1,6 @@
-# rcrbounds 1.0.0
+# rcrbounds (development version)
 
-First release on CRAN.
+First release on CRAN, planned as version 1.0.0.
 
 ## Breaking changes
 

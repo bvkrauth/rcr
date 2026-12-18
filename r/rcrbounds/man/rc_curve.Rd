@@ -29,9 +29,13 @@ range of \code{effect}, a row with \code{effect} equal to \code{effectInf} and \
 equal to \code{NA} is added. This breaks the curve at the pole when it is
 drawn as a line.
 
-Like \code{\link[=plot.rcr]{plot.rcr()}}, \code{rc_curve()} uses the Python object saved in the
-\code{rcr} object, so it is best used in the same R session in which the
-model was estimated.
+\code{rc_curve()} calculates the function from the moment vector stored in
+the \code{rcr} object, so it works on objects saved with \code{\link[=saveRDS]{saveRDS()}} and
+loaded again. Objects from earlier versions of the package, or
+estimated with version 3.0.1 or earlier of the Python package, have no
+moment vector, and need the Python object saved in the \code{rcr} object
+instead, which is available only in the R session in which the model
+was estimated.
 }
 \examples{
 \dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}

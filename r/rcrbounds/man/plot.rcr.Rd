@@ -84,12 +84,9 @@ It is recommended that you create an initial plot with the default
 values of \code{xlim} and \code{ylim}, and then adjust these values as needed
 to zero in on the portion of the graph that is of interest to you.
 
-It is also recommended that you use \code{plot.rcr()} during the same R
-session in which you created the \code{rcr} object using the \code{\link[=rcr]{rcr()}}
-command, and ideally shortly after you create the object. The
-reason for this is that it uses Python code embedded in the
-\code{rcr} object, and this code will typically not be available if the
-current Python session ends (e.g., by an end in the R session).
+\code{plot.rcr()} uses the moment vector stored in the \code{rcr} object, so it
+works on objects saved with \code{\link[=saveRDS]{saveRDS()}} and loaded again (see
+\code{\link[=rc_curve]{rc_curve()}} for the exceptions).
 
 To draw the plot with other graphics packages, get the values of the
 \code{lambda(beta_x)} function from \code{\link[=rc_curve]{rc_curve()}}.

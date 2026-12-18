@@ -14,6 +14,12 @@ skip_if_no_rcrpy <- function() {
 # The PNG snapshots depend on the platform's fonts and graphics device,
 # so they are compared only on the developer's machine. On CI the plots
 # are still drawn, which checks that plot() runs without error.
+# Python releases after 3.0.1 can calculate the rc(effect) function
+# from the moment vector stored in the rcr object
+has_rc_curve <- function() {
+  reticulate::py_has_attr(reticulate::import("rcrbounds"), "rc_curve")
+}
+
 expect_plot_snapshot <- function(path, name) {
   if (isTRUE(as.logical(Sys.getenv("CI")))) {
     expect_true(file.exists(path))
@@ -119,7 +125,8 @@ test_that("rcr works with default options", {
   )
   true_model_dim <- c(5839, 8)
   result <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   # class
   expect_s3_class(result,
@@ -606,7 +613,8 @@ test_that("confint method works with default options", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_ci <- t(cbind(
     rcr1$pyobj$params_ci(),
@@ -635,7 +643,8 @@ test_that("confint method works with parm option", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_rc0 <- rcr1$pyobj$params_ci()[, 3]
   true_effect <- rcr1$pyobj$effect_ci()
@@ -673,7 +682,8 @@ test_that("confint method works with level option", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_ci <- t(cbind(
     rcr1$pyobj$params_ci(cilevel = 90),
@@ -702,7 +712,8 @@ test_that("confint method works with citype lower", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_effect_ci <- rcr1$pyobj$effect_ci_lower()
   true_ci <- c(
@@ -730,7 +741,8 @@ test_that("confint method works with citype upper", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_effect_ci <- rcr1$pyobj$effect_ci_upper()
   true_ci <- c(
@@ -758,7 +770,8 @@ test_that("confint method works with citype Imbens-Manski", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_effect_ci <- rcr1$pyobj$effect_ci_imbensmanski()
   true_ci <- c(
@@ -856,7 +869,8 @@ test_that("effect_test method works", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_p <- rcr1$pyobj$test_effect()
   result <- effect_test(rcr1)
@@ -886,7 +900,8 @@ test_that("summary method works with default options", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-    data = testdata
+    data = testdata,
+    pyobj = TRUE
   )
   true_ci <- rcr1$pyobj$effect_ci()
   true_coef <- coef(rcr1)
@@ -1117,7 +1132,8 @@ test_that("plot method works with missing python object", {
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
   rcr1 <- rcr(f1,
-              data = testdata
+              data = testdata,
+              pyobj = TRUE
   )
   rcr2 <- rcr(f1,
               data = testdata,
@@ -1127,13 +1143,19 @@ test_that("plot method works with missing python object", {
   saveRDS(rcr1,path)
   rcr3 <- readRDS(path)
   expect_true(is.null(rcr2$pyobj))
-  expect_error(plot(rcr2),
-               regexp=NULL
-  )
   expect_true(reticulate::py_is_null_xptr(rcr3$pyobj))
-  expect_error(plot(rcr3),
-               regexp=NULL
-  )
+  if (has_rc_curve()) {
+    # The plot uses the stored moment vector instead
+    expect_no_error(save_png(plot(rcr2)))
+    expect_no_error(save_png(plot(rcr3, idset = TRUE)))
+    expect_equal(rc_curve(rcr3), rc_curve(rcr1))
+    # Objects with neither a moment vector nor a Python object
+    rcr3$moments <- NULL
+    expect_error(plot(rcr3), "neither a moment vector nor a saved python")
+  } else {
+    expect_error(plot(rcr2), "saved python object")
+    expect_error(plot(rcr3), "saved python object")
+  }
 })
 
 
@@ -1201,7 +1223,29 @@ test_that("rc_curve returns the lambda(beta_x) function", {
   expect_error(rc_curve(rcr1, effect = "a"), "effect must be")
   expect_error(rc_curve(rcr1, effect = c(1, NA)), "effect must be")
   rcr2 <- rcr(f1, data = testdata, pyobj = FALSE)
-  expect_error(rc_curve(rcr2), "saved python object")
+  if (has_rc_curve()) {
+    expect_equal(rc_curve(rcr2), rc_curve(rcr1))
+    # 9 variables (with the intercept): 9 * 10 / 2 - 1 cross products
+    expect_length(rcr1$moments, 44)
+  } else {
+    expect_null(rcr2$moments)
+    expect_error(rc_curve(rcr2), "saved python object")
+  }
+})
+
+
+test_that("rcr does not keep the Python object by default", {
+  skip_if_no_rcrpy()
+  skip_if_not(has_rc_curve(), "Python rcrbounds 3.0.1 keeps the Python object")
+  testdata <- readRDS(test_path("testdata.rds"))
+  f1 <- SAT ~ Small_Class | White_Asian + Girl +
+    Free_Lunch + White_Teacher +
+    Teacher_Experience + Masters_Degree
+  result <- rcr(f1, data = testdata)
+  expect_null(result$pyobj)
+  expect_false(is.null(result$moments))
+  result <- rcr(f1, data = testdata, pyobj = TRUE)
+  expect_false(reticulate::py_is_null_xptr(result$pyobj))
 })
 
 
@@ -1211,7 +1255,7 @@ test_that("confint, summary and effect_test work without the Python object", {
   f1 <- SAT ~ Small_Class | White_Asian + Girl +
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
-  rcr1 <- rcr(f1, data = testdata)
+  rcr1 <- rcr(f1, data = testdata, pyobj = TRUE)
   # saved and reloaded, so the Python object is gone
   path <- tempfile(fileext = ".rds")
   saveRDS(rcr1, path)
@@ -1237,7 +1281,7 @@ test_that("effect CIs and tests match the Python results", {
   f1 <- SAT ~ Small_Class | White_Asian + Girl +
     Free_Lunch + White_Teacher +
     Teacher_Experience + Masters_Degree
-  rcr1 <- rcr(f1, data = testdata, vceadj = 0.85)
+  rcr1 <- rcr(f1, data = testdata, vceadj = 0.85, pyobj = TRUE)
   for (citype in c("conservative", "upper", "lower", "Imbens-Manski")) {
     expect_equal(
       as.vector(confint(rcr1, "effect", citype = citype, level = 0.9)),

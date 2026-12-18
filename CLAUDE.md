@@ -116,7 +116,9 @@ the Python code in the same commit, plus one job against the oldest supported Py
 (`rcrpy_version_min` in `R/rcr.R`, mirrored in `SystemRequirements`), and checks that `man/` matches
 roxygen2 output. `rcr_fit()` checks the installed Python package's version once per session.
 `rcr_fit()` passes `cov_type="robust"` as `"nonrobust"` to Python releases without `COV_TYPES`
-(3.0.1 and earlier); remove that when `rcrpy_version_min` is raised past 3.0.1.
+(3.0.1 and earlier), and `rcr()` keeps the Python object by default with those releases,
+since they cannot draw plots from the stored moment vector; remove both when
+`rcrpy_version_min` is raised past 3.0.1.
 
 ### Stata (`stata/`)
 

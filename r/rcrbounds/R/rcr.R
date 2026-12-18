@@ -167,9 +167,14 @@ install_rcrpy <- function(pip = TRUE,
 #'        of options, and is `na.fail` if that is unset. The ‘factory-fresh’
 #'        default is `na.omit`. Another possible value is `NULL`, no action.
 #'        Value `na.exclude` can be useful.
-#' @param model,pyobj Optional logicals. If `TRUE`, the corresponding
-#'        intermediate components of the fit (the model frame and the Python
-#'        object) are returned.
+#' @param model An optional logical. If `TRUE` (the default), the model
+#'        frame used in the fit is returned as the `model` component.
+#' @param pyobj An optional logical. If `TRUE`, the Python results object
+#'        (an `RCRResults` object from the rcrbounds Python package) is
+#'        returned as the `pyobj` component, for direct access to the Python
+#'        package's methods. The default is `FALSE`, since none of the
+#'        methods for `rcr` objects need it, and it does not survive
+#'        [saveRDS()] and [readRDS()].
 #' @param vceadj An optional adjustment factor to perform degrees-of-freedom
 #'        adjustments for the estimated covariance matrix.  That is,
 #'        the estimated covariance matrix will be multiplied by the value of
@@ -193,8 +198,11 @@ install_rcrpy <- function(pip = TRUE,
 #'   \item{`ngroups`}{(where relevant) the number of clusters.}
 #'   \item{`rc_range`}{the assumed range for the relative correlation
 #'     parameter.}
-#'   \item{`pyobj`}{if requested (the default), a pointer to the Python object
-#'          returned by [rcr_fit()]. }
+#'   \item{`moments`}{the moment vector: the (weighted) averages of the
+#'     cross products of the variables, which are all that the estimates
+#'     use from the data. [rc_curve()] and [plot.rcr()] use it.}
+#'   \item{`pyobj`}{if requested with `pyobj = TRUE`, the Python object
+#'          returned by [rcr_fit()].}
 #' }
 #' @seealso [rcr_fit()] the lower-level model fitting command,
 #'          [coefficients()] to retrieve coefficient estimates,
@@ -223,7 +231,7 @@ rcr <- function(formula,
                 cluster = NULL,
                 na.action,
                 model = TRUE,
-                pyobj = TRUE,
+                pyobj = FALSE,
                 vceadj = 1.0) {
   contrasts <- NULL
   cl <- match.call()
@@ -269,6 +277,7 @@ rcr <- function(formula,
   } else {
     cov_type <- "cluster"
   }
+  pyobj_default <- missing(pyobj)
   result <- list()
   if ((!is.numeric(rc_range)) | (length(rc_range) != 2)) {
     stop("Invalid rc_range")
@@ -291,6 +300,14 @@ rcr <- function(formula,
   result$terms <- mt
   if (model) {
     result$model <- mf
+  }
+  # Python releases before rc_curve() have no public moment_vector(), and
+  # plot() needs the Python object instead, so keep it unless asked not to
+  # (TODO: remove this when rcrpy_version_min is raised past 3.0.1)
+  if (reticulate::py_has_attr(rcrpy, "rc_curve")) {
+    result$moments <- as.numeric(python_result$model$moment_vector())
+  } else if (pyobj_default) {
+    pyobj <- TRUE
   }
   if (pyobj) {
     result$pyobj <- python_result
@@ -737,9 +754,13 @@ effect_test <- function(object, h0 = 0.0) {
 #' equal to `NA` is added. This breaks the curve at the pole when it is
 #' drawn as a line.
 #'
-#' Like [plot.rcr()], `rc_curve()` uses the Python object saved in the
-#' `rcr` object, so it is best used in the same R session in which the
-#' model was estimated.
+#' `rc_curve()` calculates the function from the moment vector stored in
+#' the `rcr` object, so it works on objects saved with [saveRDS()] and
+#' loaded again. Objects from earlier versions of the package, or
+#' estimated with version 3.0.1 or earlier of the Python package, have no
+#' moment vector, and need the Python object saved in the `rcr` object
+#' instead, which is available only in the R session in which the model
+#' was estimated.
 #'
 #' @param object An object of class "`rcr`", usually the result of a call
 #'        to [rcr()].
@@ -754,13 +775,18 @@ effect_test <- function(object, h0 = 0.0) {
 #' @export
 rc_curve <- function(object,
                      effect = seq(-50, 50, length.out = 100)) {
-  check_pyobj(object)
   if (!is.numeric(effect) || length(effect) < 1 || anyNA(effect)) {
     stop("effect must be a numeric vector with no missing values")
   }
-  vals <- with_py_warnings(
-    object$pyobj$model$rcvals(reticulate::np_array(as.numeric(effect)), TRUE)
-  )
+  effect <- reticulate::np_array(as.numeric(effect))
+  if (!is.null(object$moments) && reticulate::py_has_attr(rcrpy, "rc_curve")) {
+    vals <- with_py_warnings(rcrpy$rc_curve(
+      reticulate::np_array(object$moments), effect, TRUE
+    ))
+  } else {
+    check_pyobj(object)
+    vals <- with_py_warnings(object$pyobj$model$rcvals(effect, TRUE))
+  }
   data.frame(
     effect = as.numeric(vals[[2]]),
     rc = as.numeric(vals[[1]])
@@ -770,7 +796,10 @@ rc_curve <- function(object,
 # Stops if an rcr object has no usable Python object
 check_pyobj <- function(object) {
   if (is.null(object$pyobj) || reticulate::py_is_null_xptr(object$pyobj)) {
-    stop("RCR object does not have a saved python object, re-run rcr")
+    stop(
+      "RCR object has neither a moment vector nor a saved python object, ",
+      "re-run rcr"
+    )
   }
 }
 
@@ -785,12 +814,9 @@ check_pyobj <- function(object) {
 #' values of `xlim` and `ylim`, and then adjust these values as needed
 #' to zero in on the portion of the graph that is of interest to you.
 #'
-#' It is also recommended that you use `plot.rcr()` during the same R
-#' session in which you created the `rcr` object using the [rcr()]
-#' command, and ideally shortly after you create the object. The
-#' reason for this is that it uses Python code embedded in the
-#' `rcr` object, and this code will typically not be available if the
-#' current Python session ends (e.g., by an end in the R session).
+#' `plot.rcr()` uses the moment vector stored in the `rcr` object, so it
+#' works on objects saved with [saveRDS()] and loaded again (see
+#' [rc_curve()] for the exceptions).
 #'
 #' To draw the plot with other graphics packages, get the values of the
 #' `lambda(beta_x)` function from [rc_curve()].
@@ -853,7 +879,6 @@ plot.rcr <- function(x,
                      legend = FALSE,
                      legend_args = list(),
                      ...) {
-  check_pyobj(x)
   for (arg in c("effect_inf_line", "rc_inf_line", "idset")) {
     val <- get(arg)
     if (!is.logical(val) || length(val) != 1 || is.na(val)) {
@@ -907,6 +932,7 @@ plot.rcr <- function(x,
     rc_range <- x$rc_range
     if (is.null(rc_range)) {
       # rcr objects from earlier versions of the package
+      check_pyobj(x)
       rc_range <- as.numeric(reticulate::py_to_r(x$pyobj$model$rc_range))
     }
     graphics::rect(plotrange[1], clip(rc_range[1], plotrange[3], plotrange[4]),

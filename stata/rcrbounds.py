@@ -352,23 +352,23 @@ class RCR:
             return moment_vector, cov_mv
         return moment_vector
 
+    def moment_vector(self):
+        """
+        Calculates the moment vector used in RCR estimation.
+
+        Returns
+        -------
+        ndarray
+            the (weighted) averages of the cross products of the
+            variables, which are all that RCR estimation uses from the
+            data. :func:`rc_curve` uses it to calculate the rc(effect)
+            function without the data.
+        """
+        return self._get_mv()
+
     def rcvals(self, effectvals=np.linspace(-50, 50, 100), add_effectinf=False):
-        """Estimates rc() for a set of values."""
-        effectvals = np.asarray(effectvals).flatten()
-        moment_vector = self._get_mv()
-        dropped = collinear_controls(moment_vector)
-        if dropped:
-            moment_vector = reduce_moments(moment_vector, dropped)[0]
-        simplified_moments = simplify_moments(moment_vector)
-        effect_inf = effectinf(moment_vector)
-        rcvals = rcfast(effectvals, simplified_moments)
-        if add_effectinf and min(effectvals) <= effect_inf <= max(effectvals):
-            effectvals = np.append(effectvals, [effect_inf])
-            rcvals = np.append(rcvals, [np.nan])
-            msk = np.argsort(effectvals)
-            rcvals = rcvals[msk]
-            effectvals = effectvals[msk]
-        return rcvals, effectvals
+        """Estimates rc() for a set of values. See :func:`rc_curve`."""
+        return rc_curve(self._get_mv(), effectvals, add_effectinf=add_effectinf)
 
     def fit(self, **kwargs):
         """
@@ -1060,6 +1060,48 @@ def estimate_model(moment_vector, rc_range, control_names=None):
             f"effectH are NaN (missing in Stata)."
         )
     return result_matrix, effectvec, rcvec
+
+
+def rc_curve(moment_vector, effectvals=np.linspace(-50, 50, 100), add_effectinf=False):
+    """
+    Calculates the rc(effect) function from a moment vector.
+
+    Parameters
+    ----------
+    moment_vector : array_like
+        The moment vector, as returned by :meth:`RCR.moment_vector`.
+    effectvals : array_like
+        Values of the causal effect.
+        Default is 100 values from -50 to 50.
+    add_effectinf : bool
+        If True, and effect_inf is within the range of effectvals,
+        add effect_inf to effectvals with an rc value of nan, so the
+        function breaks at its pole when plotted as a line.
+        Default is False.
+
+    Returns
+    -------
+    rcvals : ndarray
+        The values of rc(effect).
+    effectvals : ndarray
+        The corresponding values of the effect, sorted if effect_inf
+        was added.
+    """
+    effectvals = np.asarray(effectvals, dtype=float).flatten()
+    moment_vector = np.asarray(moment_vector, dtype=float)
+    dropped = collinear_controls(moment_vector)
+    if dropped:
+        moment_vector = reduce_moments(moment_vector, dropped)[0]
+    simplified_moments = simplify_moments(moment_vector)
+    effect_inf = effectinf(moment_vector)
+    rcvals = rcfast(effectvals, simplified_moments)
+    if add_effectinf and min(effectvals) <= effect_inf <= max(effectvals):
+        effectvals = np.append(effectvals, [effect_inf])
+        rcvals = np.append(rcvals, [np.nan])
+        msk = np.argsort(effectvals)
+        rcvals = rcvals[msk]
+        effectvals = effectvals[msk]
+    return rcvals, effectvals
 
 
 def moment_matrix(moment_vector):

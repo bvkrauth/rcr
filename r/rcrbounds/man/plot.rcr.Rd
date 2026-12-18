@@ -17,6 +17,7 @@
   idset = FALSE,
   idcol = c("#4682B440", "#4682B480"),
   legend = FALSE,
+  legend_args = list(),
   ...
 )
 }
@@ -61,6 +62,10 @@ remain visible.}
 \item{legend}{Either \code{FALSE} (no legend), \code{TRUE} (a legend in the top
 right corner) or a position keyword for \code{\link[=legend]{legend()}}, such as
 \code{"bottomleft"}.}
+
+\item{legend_args}{An optional list of further arguments for \code{\link[=legend]{legend()}},
+which override the defaults, such as \code{list(cex = 0.6)} for
+smaller text or \code{list(bg = NA)} for a transparent background.}
 
 \item{...}{Additional graphical parameters to be passed on to
 \code{\link[=plot.default]{plot.default()}}, such as \code{main} for a title.}

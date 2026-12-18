@@ -1148,7 +1148,7 @@ test_that("plot method works with idset, line and legend options", {
   rcr1 <- rcr(f1, data = testdata)
   # Test 1: identified set and legend
   announce_snapshot_file(name = "plt-idset1.png")
-  path <- save_png(plot(rcr1, xlim = c(-20, 20), idset = TRUE, legend = TRUE))
+  path <- save_png(plot(rcr1, xlim = c(4, 6), idset = TRUE, legend = TRUE))
   expect_plot_snapshot(path, name = "plt-idset1.png")
   # Test 2: no effectInf or rcInf lines, legend elsewhere
   announce_snapshot_file(name = "plt-nolines1.png")
@@ -1164,6 +1164,11 @@ test_that("plot method works with idset, line and legend options", {
   expect_error(plot(rcr1, idset = NA), "idset must be TRUE or FALSE")
   expect_error(plot(rcr1, rc_inf_line = "yes"), "rc_inf_line must be")
   expect_error(plot(rcr1, legend = 1), "legend must be")
+  expect_error(plot(rcr1, legend = TRUE, legend_args = 1), "legend_args must be")
+  expect_no_error(save_png(plot(rcr1,
+    legend = TRUE,
+    legend_args = list(cex = 0.6, bg = NA)
+  )))
 })
 
 

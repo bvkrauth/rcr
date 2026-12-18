@@ -870,6 +870,9 @@ check_pyobj <- function(object) {
 #' @param legend Either `FALSE` (no legend), `TRUE` (a legend in the top
 #'        right corner) or a position keyword for [legend()], such as
 #'        `"bottomleft"`.
+#' @param legend_args An optional list of further arguments for [legend()],
+#'        which override the defaults, such as `list(cex = 0.6)` for
+#'        smaller text or `list(bg = NA)` for a transparent background.
 #' @param ... Additional graphical parameters to be passed on to
 #'            [plot.default()], such as `main` for a title.
 #' @returns `plot.rcr()` returns its input object `x` invisibly.
@@ -891,6 +894,7 @@ plot.rcr <- function(x,
                      idset = FALSE,
                      idcol = c("#4682B440", "#4682B480"),
                      legend = FALSE,
+                     legend_args = list(),
                      ...) {
   check_pyobj(x)
   for (arg in c("effect_inf_line", "rc_inf_line", "idset")) {
@@ -905,6 +909,11 @@ plot.rcr <- function(x,
     legend <- NULL
   } else if (!is.character(legend) || length(legend) != 1) {
     stop("legend must be TRUE, FALSE, or a position keyword such as \"topright\"")
+  }
+  if (!is.list(legend_args) ||
+    (length(legend_args) > 0 &&
+      (is.null(names(legend_args)) || any(names(legend_args) == "")))) {
+    stop("legend_args must be a named list")
   }
   # Extend colors and line types
   colors <- rep_len(col, 3)
@@ -955,8 +964,8 @@ plot.rcr <- function(x,
     )
     # Redraw the curve on top of the shading
     graphics::lines(curve$effect, curve$rc, col = colors[1], lty = ltypes[1])
-    add_leg(expression(paste("Range of ", lambda)), NA, NA, idcol[1])
-    add_leg(expression(paste("Identified set for ", beta[x])), NA, NA, idcol[2])
+    add_leg(expression(paste(lambda, " range")), NA, NA, idcol[1])
+    add_leg("Identified set", NA, NA, idcol[2])
   }
   # Add vertical line at effectInf
   effect_inf <- x$coefficients[2]
@@ -989,14 +998,20 @@ plot.rcr <- function(x,
     add_leg(expression(lambda^infinity), colors[3], ltypes[3], NA)
   }
   if (!is.null(legend)) {
-    graphics::legend(legend,
+    args <- list(legend,
       legend = do.call(c, leg$text),
       col = leg$col,
       lty = leg$lty,
       fill = leg$fill,
       border = leg$border,
-      bg = "white"
+      bg = "white",
+      cex = 0.8,
+      y.intersp = 0.9,
+      seg.len = 1.5,
+      inset = 0.01
     )
+    args[names(legend_args)] <- legend_args
+    do.call(graphics::legend, args)
   }
   # Return original object invisibly
   invisible(x)

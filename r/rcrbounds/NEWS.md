@@ -23,7 +23,8 @@ First release on CRAN.
   counterpart of the `details` option in Stata (#109).
 * `plot()` can shade the range of `rc` and the identified set for the
   effect (`idset = TRUE`), leave out the `effectInf` and `rcInf` lines
-  (`effect_inf_line`, `rc_inf_line`), and add a legend (`legend`), like
+  (`effect_inf_line`, `rc_inf_line`), and add a legend (`legend`, with
+  options for `legend()` in `legend_args`), like
   `rcrplot()` in Python (#109). A title can be added with `main`, as
   before.
 * The package declares its Python requirement with

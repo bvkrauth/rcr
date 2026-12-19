@@ -12,3 +12,9 @@ estimates store basic
 estimates stats basic
 * ESTIMATES TABLE
 estimates table basic, b(%9.3f) se p title("Results from RCR") stats(N)
+* Typing rcr with no arguments replays the most recent RCR results
+rcr
+rcr, level(90)
+* ...but not the results of a different estimation command
+quietly regress SAT Small_Class
+rcof "noisily rcr" == 301

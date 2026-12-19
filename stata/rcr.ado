@@ -19,6 +19,9 @@ program define rcr , eclass byable(recall)
     * If we are "replaying" (i.e. the user typed RCR with no arguments, or
     * ESTIMATES REPLAY) just display the most recent results
     if (replay() > 0){
+        if ("`e(cmd)'" != "rcr") {
+            error 301
+        }
         di_rcr `0'
         Footer_rcr `0'
         exit
@@ -83,6 +86,21 @@ program define rcr , eclass byable(recall)
     }
     if ("`citype'" == "") {
         local citype "Conservative"
+    }
+    * Valid CI types are conservative, lower, upper, and imbens-manski.
+    * Option is not case sensitive.
+    if !inlist(lower("`citype'"), "conservative", "lower", "upper", ///
+        "imbens-manski") {
+        di as error "citype(`citype') not valid; must be conservative, " ///
+            "imbens-manski, lower, or upper"
+        error 198
+    }
+    * Process EXE. Valid values are python, windows-fortran, and
+    * unix-fortran. If not provided, the default is chosen later.
+    if !inlist("`exe'", "", "python", "windows-fortran", "unix-fortran") {
+        di as error "exe(`exe') not valid; must be python, " ///
+            "windows-fortran, or unix-fortran"
+        error 198
     }
     if ("`lambda'" == "") {
         * The default interval is [0,1]
@@ -368,8 +386,11 @@ program define rcr , eclass byable(recall)
         local rcr_exe = r(fn)
     }
     else {
-        di "Executable `exe' is not supported.  Run rcr_config to check configuration."
-        return
+        * No external program is available (e.g., MacOS without Python)
+        di as error "No external program is available to run RCR on " ///
+            "this computer." _newline ///
+            "Run rcr_config to check your configuration."
+        exit 498
     }
     * Input path(s) to libraries required by the Linux RCR executable (this is
     * machine-specific). The user can set the path by hand using the global

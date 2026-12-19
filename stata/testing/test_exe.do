@@ -80,3 +80,6 @@ if inlist("${os}","Windows","Unix") {
 else {
 	di "TEST_EXE.DO skipped - Fortran version not available for ${os}"
 }
+
+* Unsupported values of EXE produce an error message
+rcof "noisily rcr SAT Small_Class ${controls}, exe(bogus)" == 198

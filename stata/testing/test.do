@@ -49,6 +49,8 @@ do test_exe `0'
 do test_paths `0'
 * Test notes and warnings below the results
 do test_notes `0'
+* Test the error when no external program is available
+do test_nobackend `0'
 * Test NLCOM postestimation command
 do test_nlcom `0'
 * Test TESTNL postestimation command

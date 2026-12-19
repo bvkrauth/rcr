@@ -20,6 +20,9 @@ program define rcr , eclass byable(recall)
     * ESTIMATES REPLAY) just display the most recent results
     if (replay() > 0){
         if ("`e(cmd)'" != "rcr") {
+            if ("`e(cmd)'" != "") {
+                di as error "last estimates are from `e(cmd)', not rcr"
+            }
             error 301
         }
         di_rcr `0'
@@ -77,12 +80,16 @@ program define rcr , eclass byable(recall)
     * Process RESCALE
     * Option is not case sensitive
     local rescale = lower("`rescale'")
-    * Valid answers are "yes" and "no"
-    * Default is "no" in the interest of backwards compatibility. In the next
-    * full version this default may change to "yes".
-    if !missing("`rescale'") & !inlist("`rescale'" ,"yes", "no") {
-        di as error "rescale option `rescale' not valid, must be yes or no"
-        error 111
+    * Valid answers are "yes", "no", and "auto"
+    * The default ("auto") is currently "no" in the interest of backwards
+    * compatibility. In the next full version this default may change to
+    * "yes".
+    if !missing("`rescale'") & !inlist("`rescale'" ,"yes", "no", "auto") {
+        di as error "rescale option `rescale' not valid, must be yes, no, or auto"
+        error 198
+    }
+    if inlist("`rescale'", "", "auto") {
+        local rescale "no"
     }
     if ("`citype'" == "") {
         local citype "Conservative"
@@ -123,7 +130,7 @@ program define rcr , eclass byable(recall)
     * If vceadj < 0, then issue an error
     if `vceadj' < 0 {
         di as error "Negative values for vceadj not allowed"
-        error 111
+        error 198
     }
     * Process vce
     if "`vce'" != "" {
@@ -213,7 +220,17 @@ program define rcr , eclass byable(recall)
         error 2001
     }
     * Check to make sure the covariance matrix is positive definite
-    quietly correlate `varlist' if `touse' == 1, covariance
+    * Use the same weights as the estimation, so that observations with
+    * zero weight cannot hide a constant variable. CORRELATE only allows
+    * aweights and fweights, so pweights and iweights are used as aweights.
+    local cwgt ""
+    if "`weight'" == "fweight" {
+        local cwgt "[fw`exp']"
+    }
+    else if "`weight'" != "" {
+        local cwgt "[aw`exp']"
+    }
+    quietly correlate `varlist' if `touse' == 1 `cwgt', covariance
     tempname covmat
     matrix `covmat' = r(C)
     if (det(`covmat') <= 0) {
@@ -311,18 +328,18 @@ program define rcr , eclass byable(recall)
                     * are X products with no repetition
                     *``thisrow'' and ``thiscolumn'' come from elements of
                     * INCLUDED that I tokenized above
-                    capture generate double `X`thisrow'X`thiscolumn'' = ``thisrow'' * ``thiscolumn''
+                    generate double `X`thisrow'X`thiscolumn'' = ``thisrow'' * ``thiscolumn''
                     * adding X products to the local macro
                     local biglist "`biglist' `X`thisrow'X`thiscolumn''"
                 }
             }
             * The following code assigns values to X(thisrow)Y products,
             * thisrow changing from 1 to #ctrl vars
-            capture generate double `X`thisrow'Y' = ``thisrow'' * `inc_depvar'
+            generate double `X`thisrow'Y' = ``thisrow'' * `inc_depvar'
             local biglist "`biglist' `X`thisrow'Y'"
             * The following code assigns values to X(thisrow)Z products,
             * thisrow changing from 1 to #ctrl vars
-            capture generate double `X`thisrow'Z' = ``thisrow'' * `inc_treatvar'
+            generate double `X`thisrow'Z' = ``thisrow'' * `inc_treatvar'
             local biglist "`biglist' `X`thisrow'Z'"
     }
     * We also want the cross-products of y and z

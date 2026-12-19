@@ -220,7 +220,7 @@ Force a particular version with the {cmd: exe} optional argument (see above).
 {synoptset 20 tabbed}{...}
 {p2col 5 20 24 2: Macros}{p_end}
 {synopt:{cmd:e(cmd)}}{cmd:rcr}{p_end}
-{synopt:{cmd:e(vcetype)}}{cmd:cluster} (if {cmd:cluster} option used){p_end}
+{synopt:{cmd:e(vcetype)}}{cmd:Robust} (if {cmd:cluster} option used){p_end}
 {synopt:{cmd:e(clustvar)}}name of cluster variable (if {cmd:cluster} option used){p_end}
 {synopt:{cmd:e(citype)}}confidence interval type ({cmd:conservative}, {cmd:imbens-manski}, {cmd:lower}, or {cmd:upper}){p_end}
 {synopt:{cmd:e(ctrlvar)}}list of control variables{p_end}

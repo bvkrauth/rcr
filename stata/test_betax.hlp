@@ -31,6 +31,11 @@ the desirable properties of the Imbens-Manski confidence interval.
 {p_end}
 
 {pstd}
+If one bound of the identified set is infinite, the test is a one-sided test against the
+finite bound.  If both bounds are infinite, the p-value is 1.
+{p_end}
+
+{pstd}
 This command is a postestimation command for {help rcr}.
 {p_end}
 

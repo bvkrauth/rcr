@@ -19,4 +19,4 @@ tempname C_V
 matrix `C_V' = e(V)
 assert mreldif( `C_V' , `T_V' ) < ${tol}
 * Negative.  Should produce an error message
-rcof "noisily rcr SAT Small_Class ${controls}, vceadj(-6)" == 111
+rcof "noisily rcr SAT Small_Class ${controls}, vceadj(-6)" == 198

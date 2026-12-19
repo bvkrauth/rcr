@@ -18,8 +18,9 @@ one computational core:
   (see `r/rcrbounds/R/rcr.R`); it has no independent computation of its own.
 - **`src/`** — deprecated Fortran 95 source for the legacy `rcr`/`rcr.exe` executable, kept only
   for Stata versions without Python support. Not under active development.
-- **`bin/`** — prebuilt deprecated Fortran executables (`rcr.exe` for Windows, `rcr` for Linux; no
-  macOS build).
+- **`bin/`** — prebuilt deprecated Fortran executable `rcr` for Linux. The Windows executable
+  `rcr.exe` is only in `stata/` (with its own copy of the Linux `rcr`, which differs from
+  `bin/rcr`). There is no macOS build.
 
 Each folder has its own `README.md` (or `readme.md`) with installation/usage details — read the
 relevant one before working in that folder.

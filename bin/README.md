@@ -6,7 +6,8 @@ These executables are deprecated and are provided for users
 whose Stata versions do not include Python support
 (i.e., version numbers less than 16).
 
-- *rcr.exe*: Windows executable
 - *rcr*: Linux executable
+
+The Windows executable *rcr.exe* is in the [stata](../stata) folder.
 
 There is no MacOS executable.

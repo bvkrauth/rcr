@@ -394,14 +394,19 @@ program define rcr , eclass byable(recall)
     }
     * Execute the RCR program.
     if ("`exe'" == "python"){
-        python script `rcr_py', args("`input_file'" "`output_file'" "`log_file'" "`detail_file'")
+        python script "`rcr_py'", args("`input_file'" "`output_file'" "`log_file'" "`detail_file'")
     }
     else if ("`exe'" == "windows-fortran") {
         winexec "`rcr_exe'" "`input_file'" "`output_file'" "`log_file'" "`detail_file'"
     }
     else if ("`exe'" == "unix-fortran") {
-        * quotes around local macros won't work in Linux shell!
-        shell `path_to_libs' `rcr_exe' `input_file' `output_file' `log_file' `detail_file'
+        * Quote each path so that paths containing spaces work. The
+        * details file is passed only when requested.
+        local detail_arg ""
+        if "`detail_file'" != "" {
+            local detail_arg `""`detail_file'""'
+        }
+        shell `path_to_libs' "`rcr_exe'" "`input_file'" "`output_file'" "`log_file'" `detail_arg'
     }
     * The following lines of code pauses the Stata program until the RCR
     * program has ended.
@@ -542,7 +547,7 @@ program define rcr , eclass byable(recall)
         set matsize `mat_current'
     }
     if "`details'" == "details" {
-        quietly insheet using `detail_file', clear comma
+        quietly insheet using "`detail_file'", clear comma
         rename theta betax
         * Adjust beta for rescaling if appropriate
         if "`rescale'" == "yes" {

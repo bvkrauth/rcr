@@ -29,7 +29,7 @@
 {syntab:Reporting}
 {synopt :{opt l:evel(#)}}set confidence level; default is {cmd:level(95)}{p_end}
 {synopt :{opt citype(string)}}set the method to calculate confidence interval;default is {cmd:citype(conservative)}{p_end}
-{synopt :{opt det:ails}}save details in memory to create plots, overwrites current data set{p_end}
+{synopt :{opt det:ails}}save details for plots in frame {cmd:rcr_details} (Stata 16+; older versions overwrite the current data set){p_end}
 
 {syntab:Advanced options}
 {synopt :{opt exe(string)}}specify external program to use for calculations{p_end}
@@ -64,8 +64,9 @@ number (9.0e306) and -infinity is reported as a very large negative number (-9.0
 {p_end}
 
 {phang2}
-(3) In some cases, a parameter estimate is undefined (i.e., it is 0/0).  In this case, it will be 
-listed as "(dropped)" in keeping with Stata's convention for unidentified regression coefficients.
+(3) In some cases, a parameter estimate is undefined (i.e., it is 0/0).  This happens to betaxInf and
+lambda0 when the treatment is uncorrelated with the controls.  In this case, the estimate is posted
+as zero with a variance of zero, listed as "(omitted)", and a note below the results says it is undefined.
 {p_end}
 
 {pstd}
@@ -130,8 +131,10 @@ equations (6) and (7).{p_end}
 
 {phang}
 {opt details} indicates that a plot of the lambda(betax) function should be created, and the necessary
-	information to recreate that plot be saved in memory.  Note that this will overwrite the current 
-	data set.  The default plot may be improved upon by using the {help rcrplot} postestimation command.
+	information to recreate that plot be saved.  With Stata 16 or higher, it is saved in the frame
+	{cmd:rcr_details} (replacing any earlier frame with that name), and the data in memory are unchanged;
+	use {cmd:frame rcr_details: describe} to see it.  With older versions of Stata, it overwrites the
+	current data set.  The default plot may be improved upon by using the {help rcrplot} postestimation command.
 {p_end}
 
 {dlgtab:Advanced options}
@@ -217,7 +220,7 @@ Force a particular version with the {cmd: exe} optional argument (see above).
 {synoptset 20 tabbed}{...}
 {p2col 5 20 24 2: Macros}{p_end}
 {synopt:{cmd:e(cmd)}}{cmd:rcr}{p_end}
-{synopt:{cmd:e(vcetype)}}{cmd:cluster} (if {cmd:cluster} option used){p_end}
+{synopt:{cmd:e(vcetype)}}{cmd:Robust} (if {cmd:cluster} option used){p_end}
 {synopt:{cmd:e(clustvar)}}name of cluster variable (if {cmd:cluster} option used){p_end}
 {synopt:{cmd:e(citype)}}confidence interval type ({cmd:conservative}, {cmd:imbens-manski}, {cmd:lower}, or {cmd:upper}){p_end}
 {synopt:{cmd:e(ctrlvar)}}list of control variables{p_end}
@@ -226,6 +229,9 @@ Force a particular version with the {cmd: exe} optional argument (see above).
 {synopt:{cmd:e(predict)}}{cmd:rcr_predict}{p_end}
 {synopt:{cmd:e(estat_cmd)}}{cmd:rcr_estat}{p_end}
 {synopt:{cmd:e(title)}}{cmd:RCR model}{p_end}
+{synopt:{cmd:e(exe)}}external program used ({cmd:python}, {cmd:windows-fortran}, or {cmd:unix-fortran}){p_end}
+{synopt:{cmd:e(warnings)}}warnings issued during estimation, as a list of quoted strings; these are also shown below the results{p_end}
+{synopt:{cmd:e(details_frame)}}frame holding the details data (if {cmd:details} option used with Stata 16+){p_end}
 {synopt:{cmd:e(properties)}}{cmd:b V}{p_end}
 
 {synoptset 20 tabbed}{...}

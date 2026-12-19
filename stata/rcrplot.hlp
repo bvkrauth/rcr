@@ -34,7 +34,8 @@ for the relative correlation parameter (lambda).
 
 {pstd}
 This command is a postestimation command for {help rcr}, and can only be executed 
-if the {cmd:details} option has been specified in {cmd:rcr}.
+if the {cmd:details} option has been specified in {cmd:rcr}.  With Stata 16 or higher,
+it uses the data in the frame {cmd:rcr_details}; with older versions, it uses the data in memory.
 {p_end}
 
 {title:Options}

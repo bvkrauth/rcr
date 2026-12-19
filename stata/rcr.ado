@@ -19,6 +19,13 @@ program define rcr , eclass byable(recall)
     * If we are "replaying" (i.e. the user typed RCR with no arguments, or
     * ESTIMATES REPLAY) just display the most recent results
     if (replay() > 0){
+        if ("`e(cmd)'" != "rcr") {
+            if ("`e(cmd)'" != "") {
+                di as error "last estimates are from `e(cmd)', not rcr"
+                exit 301
+            }
+            error 301
+        }
         di_rcr `0'
         Footer_rcr `0'
         exit
@@ -74,15 +81,44 @@ program define rcr , eclass byable(recall)
     * Process RESCALE
     * Option is not case sensitive
     local rescale = lower("`rescale'")
-    * Valid answers are "yes" and "no"
-    * Default is "no" in the interest of backwards compatibility. In the next
-    * full version this default may change to "yes".
-    if !missing("`rescale'") & !inlist("`rescale'" ,"yes", "no") {
-        di as error "rescale option `rescale' not valid, must be yes or no"
-        error 111
+    * Valid answers are "yes", "no", and "auto"
+    * The default ("auto") is currently "no" in the interest of backwards
+    * compatibility. In the next full version this default may change to
+    * "yes".
+    if !missing("`rescale'") & !inlist("`rescale'" ,"yes", "no", "auto") {
+        di as error "rescale option `rescale' not valid, must be yes, no, or auto"
+        error 198
+    }
+    if inlist("`rescale'", "", "auto") {
+        local rescale "no"
     }
     if ("`citype'" == "") {
         local citype "Conservative"
+    }
+    * Valid CI types are conservative, lower, upper, and imbens-manski.
+    * Option is not case sensitive.
+    if !inlist(lower("`citype'"), "conservative", "lower", "upper", ///
+        "imbens-manski") {
+        di as error "citype(`citype') not valid; must be conservative, " ///
+            "imbens-manski, lower, or upper"
+        error 198
+    }
+    * Process EXE. Valid values are python, windows-fortran, and
+    * unix-fortran. If not provided, the default is chosen later.
+    if !inlist("`exe'", "", "python", "windows-fortran", "unix-fortran") {
+        di as error "exe(`exe') not valid; must be python, " ///
+            "windows-fortran, or unix-fortran"
+        error 198
+    }
+    * With Stata 16 or higher, DETAILS saves its data in the frame
+    * rcr_details, so that frame cannot be the current frame.
+    if ("`details'" == "details") & (c(stata_version) >= 16) {
+        if ("`c(frame)'" == "rcr_details") {
+            di as error "The details option saves its data in frame " ///
+                "rcr_details, so rcr cannot be run from that frame." ///
+                _newline "Use {cmd:frame change} to switch to another frame."
+            error 110
+        }
     }
     if ("`lambda'" == "") {
         * The default interval is [0,1]
@@ -95,7 +131,7 @@ program define rcr , eclass byable(recall)
     * If vceadj < 0, then issue an error
     if `vceadj' < 0 {
         di as error "Negative values for vceadj not allowed"
-        error 111
+        error 198
     }
     * Process vce
     if "`vce'" != "" {
@@ -185,7 +221,17 @@ program define rcr , eclass byable(recall)
         error 2001
     }
     * Check to make sure the covariance matrix is positive definite
-    quietly correlate `varlist' if `touse' == 1, covariance
+    * Use the same weights as the estimation, so that observations with
+    * zero weight cannot hide a constant variable. CORRELATE only allows
+    * aweights and fweights, so pweights and iweights are used as aweights.
+    local cwgt ""
+    if "`weight'" == "fweight" {
+        local cwgt "[fw`exp']"
+    }
+    else if "`weight'" != "" {
+        local cwgt "[aw`exp']"
+    }
+    quietly correlate `varlist' if `touse' == 1 `cwgt', covariance
     tempname covmat
     matrix `covmat' = r(C)
     if (det(`covmat') <= 0) {
@@ -208,6 +254,9 @@ program define rcr , eclass byable(recall)
         }
         di as error "Warning: At least one variable is perfectly collinear with other variables."
         di as error "RCR will continue but results should be viewed with caution."
+        * Keep a list of warnings, to be stored in e(warnings) and repeated
+        * below the results
+        local warnlist `"`warnlist' `"At least one variable is perfectly collinear with other variables."'"'
     }
     **** (5) Center the data, and rescale it if RESCALE is set to yes
     * RCR estimates are invariant to adding constants to any variable, but
@@ -280,18 +329,18 @@ program define rcr , eclass byable(recall)
                     * are X products with no repetition
                     *``thisrow'' and ``thiscolumn'' come from elements of
                     * INCLUDED that I tokenized above
-                    capture generate double `X`thisrow'X`thiscolumn'' = ``thisrow'' * ``thiscolumn''
+                    generate double `X`thisrow'X`thiscolumn'' = ``thisrow'' * ``thiscolumn''
                     * adding X products to the local macro
                     local biglist "`biglist' `X`thisrow'X`thiscolumn''"
                 }
             }
             * The following code assigns values to X(thisrow)Y products,
             * thisrow changing from 1 to #ctrl vars
-            capture generate double `X`thisrow'Y' = ``thisrow'' * `inc_depvar'
+            generate double `X`thisrow'Y' = ``thisrow'' * `inc_depvar'
             local biglist "`biglist' `X`thisrow'Y'"
             * The following code assigns values to X(thisrow)Z products,
             * thisrow changing from 1 to #ctrl vars
-            capture generate double `X`thisrow'Z' = ``thisrow'' * `inc_treatvar'
+            generate double `X`thisrow'Z' = ``thisrow'' * `inc_treatvar'
             local biglist "`biglist' `X`thisrow'Z'"
     }
     * We also want the cross-products of y and z
@@ -352,6 +401,12 @@ program define rcr , eclass byable(recall)
     quietly rcr_config
     if "`exe'" == "" {
         local exe = r(default_version)
+        * Tell the user if Stata supports Python but RCR could not use it
+        if (c(stata_version) >= 16) & inlist("`exe'", "windows-fortran", "unix-fortran") {
+            di as text "Note: Python is not available, so RCR is " ///
+                "using the deprecated Fortran version." _newline ///
+                "      Run {help rcr_config} for details."
+        }
     }
     * the "RCR" should be stored in an ADO folder along with RCR program
     * Find the RCR program
@@ -368,8 +423,11 @@ program define rcr , eclass byable(recall)
         local rcr_exe = r(fn)
     }
     else {
-        di "Executable `exe' is not supported.  Run rcr_config to check configuration."
-        return
+        * No external program is available (e.g., MacOS without Python)
+        di as error "No external program is available to run RCR on " ///
+            "this computer." _newline ///
+            "Run rcr_config to check your configuration."
+        exit 498
     }
     * Input path(s) to libraries required by the Linux RCR executable (this is
     * machine-specific). The user can set the path by hand using the global
@@ -394,14 +452,31 @@ program define rcr , eclass byable(recall)
     }
     * Execute the RCR program.
     if ("`exe'" == "python"){
-        python script `rcr_py', args("`input_file'" "`output_file'" "`log_file'" "`detail_file'")
+        * Python's own warning messages are suppressed: warnings are read
+        * from the log file below and shown with the results.
+        capture quietly python script "`rcr_py'", args("`input_file'" "`output_file'" "`log_file'" "`detail_file'")
+        if (_rc != 0) {
+            local pyrc = _rc
+            di as error "Error in external program RCR (Python)."
+            capture confirm file "`log_file'"
+            if (_rc == 0) {
+                di as error "Complete log file is : " _newline
+                type "`log_file'"
+            }
+            exit `pyrc'
+        }
     }
     else if ("`exe'" == "windows-fortran") {
         winexec "`rcr_exe'" "`input_file'" "`output_file'" "`log_file'" "`detail_file'"
     }
     else if ("`exe'" == "unix-fortran") {
-        * quotes around local macros won't work in Linux shell!
-        shell `path_to_libs' `rcr_exe' `input_file' `output_file' `log_file' `detail_file'
+        * Quote each path so that paths containing spaces work. The
+        * details file is passed only when requested.
+        local detail_arg ""
+        if "`detail_file'" != "" {
+            local detail_arg `""`detail_file'""'
+        }
+        shell `path_to_libs' "`rcr_exe'" "`input_file'" "`output_file'" "`log_file'" `detail_arg'
     }
     * The following lines of code pauses the Stata program until the RCR
     * program has ended.
@@ -436,7 +511,14 @@ program define rcr , eclass byable(recall)
             error 1
         }
         if (strpos(lower("`line'"),"warning") > 0) {
-            di as error "`line'" _newline
+            * Add the warning (without its prefix) to the list, unless it
+            * is already there. Warnings are shown below the results, or
+            * before an error message if estimation fails.
+            local wmsg = strtrim(ustrregexrf("`line'", "^ *warning *:? *", "", 1))
+            local inlist : list posof `"`wmsg'"' in warnlist
+            if (`inlist' == 0) {
+                local warnlist `"`warnlist' `"`wmsg'"'"'
+            }
         }
         file read `outfile' line
     }
@@ -450,6 +532,11 @@ program define rcr , eclass byable(recall)
     * A missing estimate means that the model is not identified, or that the
     * identified set for betax is empty. Stata cannot post missing
     * coefficients, so stop with an explanation rather than report zeros.
+    if missing(`results'[1,1]) | missing(`results'[4,1]) | missing(`results'[5,1]) {
+        foreach w of local warnlist {
+            di as error "Warning: `w'"
+        }
+    }
     if missing(`results'[1,1]) {
         di as error "The RCR model is not identified (see warning above)."
         exit 498
@@ -459,6 +546,26 @@ program define rcr , eclass byable(recall)
             "is never in [" `lamb'[1,1] ", " `lamb'[1,2] "]." _newline ///
             "Try a different lambda() range."
         exit 498
+    }
+    * When the treatment is uncorrelated with the controls (var(zhat) = 0),
+    * lambdaInf is infinite and betaxInf and lambda0 are undefined. Stata
+    * cannot post missing coefficients, so these are posted as omitted
+    * (coefficient and variance of zero), and a note is displayed below
+    * the results.
+    * Infinite and undefined estimates have no meaningful standard error,
+    * so their gradients are set to zero before applying the delta method.
+    forvalues i = 1 / `=rowsof(`results')' {
+        if missing(`results'[`i',1]) {
+            matrix `results'[`i',1] = 0
+            forvalues j = 2 / `=colsof(`results')' {
+                matrix `results'[`i',`j'] = 0
+            }
+        }
+        else if (abs(`results'[`i',1]) >= 0.99 * maxdouble() / 10) {
+            forvalues j = 2 / `=colsof(`results')' {
+                matrix `results'[`i',`j'] = 0
+            }
+        }
     }
     * Get some data from the earlier estimation
     matrix `V' = e(V)
@@ -476,11 +583,11 @@ program define rcr , eclass byable(recall)
     * Adjust estimates for rescaling if appropriate
     if "`rescale'" == "yes" {
         matrix `b' = `b' * diag(`bfac')
-        if (`b'[1,4] == .) {
-            matrix `b'[1, 4] = - 9.0e306
-        }
-        if (`b'[1,5] == .) {
-            matrix `b'[1, 5] = 9.0e306
+        * Infinite estimates stay at the value that stands for infinity
+        forvalues i = 1 / 5 {
+            if (abs(`results'[`i',1]) >= 0.99 * maxdouble() / 10) {
+                matrix `b'[1, `i'] = `results'[`i',1]
+            }
         }
     }
     * the rest of the columns of "results" matrix are gradients
@@ -512,6 +619,8 @@ program define rcr , eclass byable(recall)
     ereturn scalar lambdaH = `lamb'[1,2]
     ereturn local citype = proper("`citype'")
     ereturn scalar cilevel = `level'
+    ereturn local exe "`exe'"
+    ereturn local warnings `"`warnlist'"'
     if (e(citype) == "Conservative") ci_conservative, level(`level')
     else if (e(citype) == "Lower") ci_lower, level(`level')
     else if (e(citype) == "Upper") ci_upper, level(`level')
@@ -542,15 +651,37 @@ program define rcr , eclass byable(recall)
         set matsize `mat_current'
     }
     if "`details'" == "details" {
-        quietly insheet using `detail_file', clear comma
-        rename theta betax
+        * With Stata 16 or higher, the details data are saved in the frame
+        * rcr_details and the data in memory are left alone. Older Stata
+        * versions do not have frames, so the details data replace the
+        * data in memory.
+        if (c(stata_version) >= 16) {
+            local dframe "rcr_details"
+            capture frame drop `dframe'
+            frame create `dframe'
+            local inframe "frame `dframe':"
+        }
+        else {
+            local inframe ""
+        }
+        quietly `inframe' insheet using "`detail_file'", clear comma
+        `inframe' rename theta betax
         * Adjust beta for rescaling if appropriate
         if "`rescale'" == "yes" {
-            quietly replace betax = betax * `betafac'
+            quietly `inframe' replace betax = betax * `betafac'
         }
-        label variable betax "Assumed effect"
-        label variable lambda "Implied relative correlation, i.e., lambda(betax)"
-        label data "Detailed data generated by RCR command"
+        `inframe' label variable betax "Assumed effect"
+        `inframe' label variable lambda "Implied relative correlation, i.e., lambda(betax)"
+        `inframe' label data "Detailed data generated by RCR command"
+        if (c(stata_version) >= 16) {
+            ereturn local details_frame "`dframe'"
+            di as text "Details for plotting saved in frame `dframe'; " ///
+                "data in memory unchanged."
+        }
+        else {
+            di as text "Note: data in memory replaced by details for " ///
+                "plotting (details option)."
+        }
         rcrplot
     }
 end
@@ -634,6 +765,44 @@ program Footer_rcr
         }
     }
     di `header' _col(22) as result "`current_line'"
+    * Notes on infinite and undefined estimates, and on the Fortran version
+    local big = 0.99 * maxdouble() / 10
+    if (_b[lambdaInf] >= `big') {
+        di as text "Note: The treatment is uncorrelated with the controls, " ///
+            "so lambdaInf is infinite" _newline ///
+            "      and betaxInf and lambda0 are undefined (shown as omitted)."
+    }
+    local infnote ""
+    local ninf = 0
+    foreach p in betaxL betaxH {
+        local sign ""
+        if (_b[`p'] <= -`big') local sign "-"
+        if (_b[`p'] >= `big') local sign "+"
+        if ("`sign'" != "") {
+            if (`ninf' > 0) local infnote "`infnote' and"
+            local infnote "`infnote' `p' = `sign'infinity"
+            local ninf = `ninf' + 1
+        }
+    }
+    if (`ninf' == 1) {
+        di as text "Note:`infnote'," _newline ///
+            "      shown as +/-" %9.1e `big' / 0.99 " with a standard error of zero."
+    }
+    else if (`ninf' == 2) {
+        di as text "Note:`infnote'," _newline ///
+            "      shown as +/-" %9.1e `big' / 0.99 " with standard errors of zero."
+    }
+    if (strpos("`e(exe)'", "fortran") > 0) {
+        di as text "Note: Calculated with the deprecated Fortran version of RCR."
+    }
+    * Warnings issued during estimation
+    * (the var(zhat) = 0 warning is skipped, since the note above covers it)
+    local warnlist `"`e(warnings)'"'
+    foreach w of local warnlist {
+        if (strpos(`"`w'"', "var(zhat) = 0") == 0) | (_b[lambdaInf] < `big') {
+            di as text "Warning: `w'"
+        }
+    }
 end
 
 program define ci_conservative, rclass

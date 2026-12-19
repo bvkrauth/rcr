@@ -25,8 +25,9 @@ assert         r(betaxCI_L) < -8.0e306
 rcr SAT Small_Class ${controls}, citype("upper")
 assert         r(betaxCI_H) > 8.0e306
 assert reldif( r(betaxCI_L)  , 3.561021633566327 ) <  ${tol}
-* Specify NONSENSE (or any other unsupported type).  Should generate a
-* warning message and a missing CI
-rcr SAT Small_Class ${controls}, citype("NONSENSE")
-assert         e(betaxCI_L) == .
-assert         e(betaxCI_H) == .
+* Specify NONSENSE (or any other unsupported type).  Should generate an
+* error message
+rcof "noisily rcr SAT Small_Class ${controls}, citype(NONSENSE)" == 198
+* CI types are not case sensitive
+rcr SAT Small_Class ${controls}, citype("IMBENS-MANSKI")
+assert `"`e(citype)'"' == `"Imbens-Manski"'

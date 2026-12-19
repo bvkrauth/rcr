@@ -21,5 +21,8 @@ savedresults compare basic e(), tol(1e-4)
 * Rescale options are not case sensitive
 rcr SAT Small_Class ${controls}, rescale("NO")
 savedresults compare basic e()
-* Only YES and NO are allowed, other options produce an error message
-rcof "noisily rcr SAT Small_Class ${controls}, rescale(BAD_OPTION)" == 111
+* RESCALE(AUTO) is the default, currently the same as "no"
+rcr SAT Small_Class ${controls}, rescale("auto")
+savedresults compare basic e()
+* Only YES, NO and AUTO are allowed, other options produce an error message
+rcof "noisily rcr SAT Small_Class ${controls}, rescale(BAD_OPTION)" == 198

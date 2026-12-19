@@ -22,6 +22,7 @@ program define rcr , eclass byable(recall)
         if ("`e(cmd)'" != "rcr") {
             if ("`e(cmd)'" != "") {
                 di as error "last estimates are from `e(cmd)', not rcr"
+                exit 301
             }
             error 301
         }
@@ -401,7 +402,7 @@ program define rcr , eclass byable(recall)
     if "`exe'" == "" {
         local exe = r(default_version)
         * Tell the user if Stata supports Python but RCR could not use it
-        if (c(stata_version) >= 16) & ("`exe'" != "python") {
+        if (c(stata_version) >= 16) & inlist("`exe'", "windows-fortran", "unix-fortran") {
             di as text "Note: Python is not available, so RCR is " ///
                 "using the deprecated Fortran version." _newline ///
                 "      Run {help rcr_config} for details."

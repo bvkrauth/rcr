@@ -768,11 +768,11 @@ program Footer_rcr
     }
     if (`ninf' == 1) {
         di as text "Note:`infnote'," _newline ///
-            "      shown as +/-" %8.1e `big' / 0.99 " with a standard error of zero."
+            "      shown as +/-" %9.1e `big' / 0.99 " with a standard error of zero."
     }
     else if (`ninf' == 2) {
         di as text "Note:`infnote'," _newline ///
-            "      shown as +/-" %8.1e `big' / 0.99 " with standard errors of zero."
+            "      shown as +/-" %9.1e `big' / 0.99 " with standard errors of zero."
     }
     if (strpos("`e(exe)'", "fortran") > 0) {
         di as text "Note: Calculated with the deprecated Fortran version of RCR."

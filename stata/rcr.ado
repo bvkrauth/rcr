@@ -434,7 +434,19 @@ program define rcr , eclass byable(recall)
     }
     * Execute the RCR program.
     if ("`exe'" == "python"){
-        python script "`rcr_py'", args("`input_file'" "`output_file'" "`log_file'" "`detail_file'")
+        * Python's own warning messages are suppressed: warnings are read
+        * from the log file below and shown with the results.
+        capture quietly python script "`rcr_py'", args("`input_file'" "`output_file'" "`log_file'" "`detail_file'")
+        if (_rc != 0) {
+            local pyrc = _rc
+            di as error "Error in external program RCR (Python)."
+            capture confirm file "`log_file'"
+            if (_rc == 0) {
+                di as error "Complete log file is : " _newline
+                type "`log_file'"
+            }
+            exit `pyrc'
+        }
     }
     else if ("`exe'" == "windows-fortran") {
         winexec "`rcr_exe'" "`input_file'" "`output_file'" "`log_file'" "`detail_file'"
@@ -481,9 +493,9 @@ program define rcr , eclass byable(recall)
             error 1
         }
         if (strpos(lower("`line'"),"warning") > 0) {
-            di as error "`line'" _newline
             * Add the warning (without its prefix) to the list, unless it
-            * is already there
+            * is already there. Warnings are shown below the results, or
+            * before an error message if estimation fails.
             local wmsg = strtrim(ustrregexrf("`line'", "^ *warning *:? *", "", 1))
             local inlist : list posof `"`wmsg'"' in warnlist
             if (`inlist' == 0) {
@@ -502,6 +514,11 @@ program define rcr , eclass byable(recall)
     * A missing estimate means that the model is not identified, or that the
     * identified set for betax is empty. Stata cannot post missing
     * coefficients, so stop with an explanation rather than report zeros.
+    if missing(`results'[1,1]) | missing(`results'[4,1]) | missing(`results'[5,1]) {
+        foreach w of local warnlist {
+            di as error "Warning: `w'"
+        }
+    }
     if missing(`results'[1,1]) {
         di as error "The RCR model is not identified (see warning above)."
         exit 498
@@ -738,22 +755,35 @@ program Footer_rcr
             "      and betaxInf and lambda0 are undefined (shown as omitted)."
     }
     local infnote ""
+    local ninf = 0
     foreach p in betaxL betaxH {
-        if (_b[`p'] <= -`big') local infnote "`infnote' `p' = -infinity,"
-        if (_b[`p'] >= `big') local infnote "`infnote' `p' = +infinity,"
+        local sign ""
+        if (_b[`p'] <= -`big') local sign "-"
+        if (_b[`p'] >= `big') local sign "+"
+        if ("`sign'" != "") {
+            if (`ninf' > 0) local infnote "`infnote' and"
+            local infnote "`infnote' `p' = `sign'infinity"
+            local ninf = `ninf' + 1
+        }
     }
-    if ("`infnote'" != "") {
-        local infnote = substr("`infnote'", 2, length("`infnote'") - 2)
-        di as text "Note: `infnote'" _newline ///
-            "      shown as +/-" %9.2e `big' / 0.99 " with a standard error of zero."
+    if (`ninf' == 1) {
+        di as text "Note:`infnote'," _newline ///
+            "      shown as +/-" %8.1e `big' / 0.99 " with a standard error of zero."
+    }
+    else if (`ninf' == 2) {
+        di as text "Note:`infnote'," _newline ///
+            "      shown as +/-" %8.1e `big' / 0.99 " with standard errors of zero."
     }
     if (strpos("`e(exe)'", "fortran") > 0) {
         di as text "Note: Calculated with the deprecated Fortran version of RCR."
     }
     * Warnings issued during estimation
+    * (the var(zhat) = 0 warning is skipped, since the note above covers it)
     local warnlist `"`e(warnings)'"'
     foreach w of local warnlist {
-        di as text "Warning: `w'"
+        if (strpos(`"`w'"', "var(zhat) = 0") == 0) | (_b[lambdaInf] < `big') {
+            di as text "Warning: `w'"
+        }
     }
 end
 

@@ -16,12 +16,15 @@ di "Data from file ${fname}" _newline ///
 *                     |betax| = 1e6, and sparser beyond) to the details data.
 *                     The deprecated Fortran version still has this bug.
 rcr SAT Small_Class ${controls}, details
+* With Stata 16 or higher, the details data are in frame rcr_details
+local inframe ""
+if c(stata_version) >= 16 local inframe "frame rcr_details:"
 * The lines on this graph should now run all the way from -100 to 100
 rcrplot , xrange(-100 100)
 if "${exe}" == "python" {
-    quietly count if betax > 50 & betax < 100
+    quietly `inframe' count if betax > 50 & betax < 100
     assert r(N) > 50
-    quietly count if betax < -50 & betax > -100
+    quietly `inframe' count if betax < -50 & betax > -100
     assert r(N) > 50
 }
 * Make sure plot has not changed

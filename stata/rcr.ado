@@ -102,6 +102,16 @@ program define rcr , eclass byable(recall)
             "windows-fortran, or unix-fortran"
         error 198
     }
+    * With Stata 16 or higher, DETAILS saves its data in the frame
+    * rcr_details, so that frame cannot be the current frame.
+    if ("`details'" == "details") & (c(stata_version) >= 16) {
+        if ("`c(frame)'" == "rcr_details") {
+            di as error "The details option saves its data in frame " ///
+                "rcr_details, so rcr cannot be run from that frame." ///
+                _newline "Use {cmd:frame change} to switch to another frame."
+            error 110
+        }
+    }
     if ("`lambda'" == "") {
         * The default interval is [0,1]
         local lambda = "0 1"
@@ -226,6 +236,9 @@ program define rcr , eclass byable(recall)
         }
         di as error "Warning: At least one variable is perfectly collinear with other variables."
         di as error "RCR will continue but results should be viewed with caution."
+        * Keep a list of warnings, to be stored in e(warnings) and repeated
+        * below the results
+        local warnlist `"`warnlist' `"At least one variable is perfectly collinear with other variables."'"'
     }
     **** (5) Center the data, and rescale it if RESCALE is set to yes
     * RCR estimates are invariant to adding constants to any variable, but
@@ -370,6 +383,12 @@ program define rcr , eclass byable(recall)
     quietly rcr_config
     if "`exe'" == "" {
         local exe = r(default_version)
+        * Tell the user if Stata supports Python but RCR could not use it
+        if (c(stata_version) >= 16) & ("`exe'" != "python") {
+            di as text "Note: Python is not available, so RCR is " ///
+                "using the deprecated Fortran version." _newline ///
+                "      Run {help rcr_config} for details."
+        }
     }
     * the "RCR" should be stored in an ADO folder along with RCR program
     * Find the RCR program
@@ -463,6 +482,13 @@ program define rcr , eclass byable(recall)
         }
         if (strpos(lower("`line'"),"warning") > 0) {
             di as error "`line'" _newline
+            * Add the warning (without its prefix) to the list, unless it
+            * is already there
+            local wmsg = strtrim(ustrregexrf("`line'", "^ *warning *:? *", "", 1))
+            local inlist : list posof `"`wmsg'"' in warnlist
+            if (`inlist' == 0) {
+                local warnlist `"`warnlist' `"`wmsg'"'"'
+            }
         }
         file read `outfile' line
     }
@@ -486,6 +512,26 @@ program define rcr , eclass byable(recall)
             "Try a different lambda() range."
         exit 498
     }
+    * When the treatment is uncorrelated with the controls (var(zhat) = 0),
+    * lambdaInf is infinite and betaxInf and lambda0 are undefined. Stata
+    * cannot post missing coefficients, so these are posted as omitted
+    * (coefficient and variance of zero), and a note is displayed below
+    * the results.
+    * Infinite and undefined estimates have no meaningful standard error,
+    * so their gradients are set to zero before applying the delta method.
+    forvalues i = 1 / `=rowsof(`results')' {
+        if missing(`results'[`i',1]) {
+            matrix `results'[`i',1] = 0
+            forvalues j = 2 / `=colsof(`results')' {
+                matrix `results'[`i',`j'] = 0
+            }
+        }
+        else if (abs(`results'[`i',1]) >= 0.99 * maxdouble() / 10) {
+            forvalues j = 2 / `=colsof(`results')' {
+                matrix `results'[`i',`j'] = 0
+            }
+        }
+    }
     * Get some data from the earlier estimation
     matrix `V' = e(V)
     * NOBS is the number of observations used for the calculation
@@ -502,11 +548,11 @@ program define rcr , eclass byable(recall)
     * Adjust estimates for rescaling if appropriate
     if "`rescale'" == "yes" {
         matrix `b' = `b' * diag(`bfac')
-        if (`b'[1,4] == .) {
-            matrix `b'[1, 4] = - 9.0e306
-        }
-        if (`b'[1,5] == .) {
-            matrix `b'[1, 5] = 9.0e306
+        * Infinite estimates stay at the value that stands for infinity
+        forvalues i = 1 / 5 {
+            if (abs(`results'[`i',1]) >= 0.99 * maxdouble() / 10) {
+                matrix `b'[1, `i'] = `results'[`i',1]
+            }
         }
     }
     * the rest of the columns of "results" matrix are gradients
@@ -538,6 +584,8 @@ program define rcr , eclass byable(recall)
     ereturn scalar lambdaH = `lamb'[1,2]
     ereturn local citype = proper("`citype'")
     ereturn scalar cilevel = `level'
+    ereturn local exe "`exe'"
+    ereturn local warnings `"`warnlist'"'
     if (e(citype) == "Conservative") ci_conservative, level(`level')
     else if (e(citype) == "Lower") ci_lower, level(`level')
     else if (e(citype) == "Upper") ci_upper, level(`level')
@@ -568,15 +616,37 @@ program define rcr , eclass byable(recall)
         set matsize `mat_current'
     }
     if "`details'" == "details" {
-        quietly insheet using "`detail_file'", clear comma
-        rename theta betax
+        * With Stata 16 or higher, the details data are saved in the frame
+        * rcr_details and the data in memory are left alone. Older Stata
+        * versions do not have frames, so the details data replace the
+        * data in memory.
+        if (c(stata_version) >= 16) {
+            local dframe "rcr_details"
+            capture frame drop `dframe'
+            frame create `dframe'
+            local inframe "frame `dframe':"
+        }
+        else {
+            local inframe ""
+        }
+        quietly `inframe' insheet using "`detail_file'", clear comma
+        `inframe' rename theta betax
         * Adjust beta for rescaling if appropriate
         if "`rescale'" == "yes" {
-            quietly replace betax = betax * `betafac'
+            quietly `inframe' replace betax = betax * `betafac'
         }
-        label variable betax "Assumed effect"
-        label variable lambda "Implied relative correlation, i.e., lambda(betax)"
-        label data "Detailed data generated by RCR command"
+        `inframe' label variable betax "Assumed effect"
+        `inframe' label variable lambda "Implied relative correlation, i.e., lambda(betax)"
+        `inframe' label data "Detailed data generated by RCR command"
+        if (c(stata_version) >= 16) {
+            ereturn local details_frame "`dframe'"
+            di as text "Details for plotting saved in frame `dframe'; " ///
+                "data in memory unchanged."
+        }
+        else {
+            di as text "Note: data in memory replaced by details for " ///
+                "plotting (details option)."
+        }
         rcrplot
     }
 end
@@ -660,6 +730,31 @@ program Footer_rcr
         }
     }
     di `header' _col(22) as result "`current_line'"
+    * Notes on infinite and undefined estimates, and on the Fortran version
+    local big = 0.99 * maxdouble() / 10
+    if (_b[lambdaInf] >= `big') {
+        di as text "Note: The treatment is uncorrelated with the controls, " ///
+            "so lambdaInf is infinite" _newline ///
+            "      and betaxInf and lambda0 are undefined (shown as omitted)."
+    }
+    local infnote ""
+    foreach p in betaxL betaxH {
+        if (_b[`p'] <= -`big') local infnote "`infnote' `p' = -infinity,"
+        if (_b[`p'] >= `big') local infnote "`infnote' `p' = +infinity,"
+    }
+    if ("`infnote'" != "") {
+        local infnote = substr("`infnote'", 2, length("`infnote'") - 2)
+        di as text "Note: `infnote'" _newline ///
+            "      shown as +/-" %9.2e `big' / 0.99 " with a standard error of zero."
+    }
+    if (strpos("`e(exe)'", "fortran") > 0) {
+        di as text "Note: Calculated with the deprecated Fortran version of RCR."
+    }
+    * Warnings issued during estimation
+    local warnlist `"`e(warnings)'"'
+    foreach w of local warnlist {
+        di as text "Warning: `w'"
+    }
 end
 
 program define ci_conservative, rclass

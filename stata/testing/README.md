@@ -38,6 +38,10 @@ The following Stata do-files reproduce past bugs/issues and check their fixes:
    reports bounds of zero with no warning. Fixed in the Python version
    (rcr now warns and stops with error 498); this do-file checks the fix,
    but the bug remains in the deprecated Fortran version.
+ - `test_bug016.do`: When the treatment is uncorrelated with the
+   controls, rcr failed with error 504 and posted no results. Fixed:
+   the undefined estimates (betaxInf and lambda0) are now posted as
+   omitted, with a note below the results.
 
 
 

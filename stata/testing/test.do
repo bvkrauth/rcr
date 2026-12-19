@@ -47,6 +47,8 @@ do test_rescale `0'
 do test_exe `0'
 * Test file paths that contain spaces
 do test_paths `0'
+* Test notes and warnings below the results
+do test_notes `0'
 * Test NLCOM postestimation command
 do test_nlcom `0'
 * Test TESTNL postestimation command
@@ -69,6 +71,7 @@ do test_bug012 `0'
 do test_bug013 `0'
 do test_bug014 `0'
 do test_bug015 `0'
+do test_bug016 `0'
 
 
 log close

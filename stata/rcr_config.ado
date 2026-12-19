@@ -56,6 +56,14 @@ program define rcr_config, rclass
             di "  You can download one from {browse www.python.org/downloads}."
 			di "  See {browse blog.stata.com/2020/08/18/stata-python-integration-part-1-setting-up-stata-to-use-python/} "
 			di "  for additional instructions and advice." _newline
+            if strpos("`c(tmpdir)'", " ") > 0 {
+                di "  NOTE: Stata's temporary folder (`c(tmpdir)')"
+                di "  has a space in its path. This stops Stata's Python " ///
+                   "integration from working."
+                di "  Set the STATATMP environment variable to a folder " ///
+                   "whose path has no spaces,"
+                di "  then restart Stata." _newline
+            }
             local py = 0
         }
 	}
@@ -75,6 +83,14 @@ program define rcr_config, rclass
 			   "installation."
             di "  You can use{help python: python set exec} to use any " ///
 			   "installation listed above." _newline
+            if strpos("`c(tmpdir)'", " ") > 0 {
+                di "  NOTE: Stata's temporary folder (`c(tmpdir)')"
+                di "  has a space in its path. This stops Stata's Python " ///
+                   "integration from working."
+                di "  Set the STATATMP environment variable to a folder " ///
+                   "whose path has no spaces,"
+                di "  then restart Stata." _newline
+            }
             local py = 0
         }
     }

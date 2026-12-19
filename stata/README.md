@@ -67,6 +67,12 @@ The Fortran executable *rcr.exe* will be used otherwise.
 Use the Stata command `rcr_config` to check your
 configuration and get advice on how to fix it.
 
+Stata's Python integration does not work if Stata's temporary
+folder (`c(tmpdir)`) has a space in its path. In that case `rcr`
+falls back to the Fortran version and says so. To use Python, set
+the `STATATMP` environment variable to a folder whose path has no
+spaces, and restart Stata.
+
 ### Linux
 
 The Python module *rcrbounds.py* will be used if you have:

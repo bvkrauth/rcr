@@ -8,12 +8,35 @@ program define rcrplot
     if ("``cmd''" != "rcr") {
         error 301
     }
-    capture confirm variable betax lambda
-    if (_rc > 0) {
-        local rc = _rc
-        di as error "Information needed for rcrplot unavailable; use details option when calling rcr"
-        error 321
+    if ("`xrange'" != "") local xopt "xrange(`xrange')"
+    if ("`yrange'" != "") local yopt "yrange(`yrange')"
+    * With Stata 16 or higher, rcr, details saves the details data in a
+    * frame named in e(details_frame). Otherwise they are in memory.
+    local dframe "`e(details_frame)'"
+    if ("`dframe'" != "") {
+        capture frame `dframe': confirm variable betax lambda
+        if (_rc > 0) {
+            di as error "Information needed for rcrplot unavailable: " ///
+                "frame `dframe' is missing or has been changed." _newline ///
+                "Call rcr again with the details option."
+            error 321
+        }
+        frame `dframe': rcrplot_draw, `xopt' `yopt'
     }
+    else {
+        capture confirm variable betax lambda
+        if (_rc > 0) {
+            di as error "Information needed for rcrplot unavailable; use details option when calling rcr"
+            error 321
+        }
+        rcrplot_draw, `xopt' `yopt'
+    }
+end
+
+* Draws the plot from the details data in the current frame
+program define rcrplot_draw
+    syntax [, xrange(numlist max = 2 min = 2 ascending) ///
+        yrange(numlist max = 2 min = 2 ascending) ]
     preserve
     if "`xrange'" == "" {
         local xmin -50

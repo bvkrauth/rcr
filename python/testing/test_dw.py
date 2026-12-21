@@ -1,6 +1,7 @@
 """
 TEST_DW.PY Unit tests for die() and warn()
 """
+
 import pytest
 
 from rcrbounds import warn, die, set_logfile, get_logfile

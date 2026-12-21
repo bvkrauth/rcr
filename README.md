@@ -17,12 +17,11 @@ Stata package, and various support files for testing.
 
 The folder structure is:
 
-  - [python](python): Python module
-  - [stata](stata): Stata package
-  - [r](r): R package
-  - [test](test): support files for testing Stata package
-  - [bin](bin): binary executables for Fortran version (deprecated)
-  - [src](src): Fortran source code (deprecated)
+- [python](python): Python module
+- [stata](stata): Stata package
+- [r](r): R package
+- [bin](bin): binary executables for Fortran version (deprecated)
+- [src](src): Fortran source code (deprecated)
   
 Please see the *README.md* file in each of these folders for additional
 details.

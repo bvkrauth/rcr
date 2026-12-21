@@ -2,7 +2,6 @@
 TEST_TSF.PY: Unit tests for effectinf()
 """
 
-
 import numpy as np
 import pytest
 

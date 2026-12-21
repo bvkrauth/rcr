@@ -1,24 +1,25 @@
 """
 TEST_RD.PY Unit tests for read_data()
 """
+
 import os
 
 
 import pytest
 
-from rcrbounds import read_data
+from rcrbounds import read_data, RCRFatalError
 
 
 # Basic functionality
 def test_rd_basic(infile):
     """read data from the specified text file"""
-    n_moments, n_rc, external_big_number, moment_vector, \
-        rc_range = read_data(infile)
+    n_moments, n_rc, external_big_number, moment_vector, rc_range = read_data(infile)
     assert n_moments == 44
     assert n_rc == 1
-    assert external_big_number == pytest.approx(8.98846567e+306)
-    assert moment_vector.shape == (44, )
-    assert rc_range.shape == (2, )
+    assert external_big_number == pytest.approx(8.98846567e306)
+    assert moment_vector.shape == (44,)
+    assert rc_range.shape == (2,)
+
 
 # Exceptions
 
@@ -42,6 +43,7 @@ def test_rd_notastring():
         pass
     else:
         raise AssertionError
+
 
 # File cannot be opened for reading
 # NOT YET TESTED
@@ -73,33 +75,21 @@ def test_rd_badnrc(badin2):
 
 def test_rd_badmoments(badin3):
     """raise exception if n_moments is invalid"""
-    try:
+    with pytest.raises(RCRFatalError, match="Invalid number of moments"):
         read_data(badin3)
-    except AssertionError:
-        pass
-    else:
-        raise AssertionError
 
 
 @pytest.mark.skip(reason="not yet implemented")
 def test_rd_badrc(badin4):
     """raise exception if n_rc is invalid"""
-    try:
+    with pytest.raises(RCRFatalError, match="Invalid number of rc ranges"):
         read_data(badin4)
-    except AssertionError:
-        pass
-    else:
-        raise AssertionError
 
 
 def test_rd_badbignum1(badin5):
-    """raise exception if extarnal_big_number is invalid"""
-    try:
+    """raise exception if external_big_number is invalid"""
+    with pytest.raises(RCRFatalError, match="Invalid external_big_number"):
         read_data(badin5)
-    except AssertionError:
-        pass
-    else:
-        raise AssertionError
 
 
 def test_rd_badbignum2(badin6):

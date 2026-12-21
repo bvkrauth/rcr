@@ -1,0 +1,31 @@
+name: Lint
+
+on:
+  # Branch pushes run only for devel and master; other branches are
+  # tested through their pull requests, so each PR commit runs once.
+  push:
+    branches: [devel, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install pre-commit
+      # pre-commit installs each hook's own tools, including pylint and
+      # rcrbounds' dependencies (see .pre-commit-config.yaml).
+      run: python -m pip install pre-commit==4.7.0
+    - name: Cache pre-commit environments
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pre-commit
+        key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+    - name: Run pre-commit hooks (ruff, Stata copy check, pylint)
+      # --hook-stage manual also runs pylint, which is skipped on commit.
+      run: pre-commit run --all-files --hook-stage manual --show-diff-on-failure

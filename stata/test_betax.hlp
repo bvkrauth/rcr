@@ -31,13 +31,18 @@ the desirable properties of the Imbens-Manski confidence interval.
 {p_end}
 
 {pstd}
+If one bound of the identified set is infinite, the test is a one-sided test against the
+finite bound.  If both bounds are infinite, the p-value is 1.
+{p_end}
+
+{pstd}
 This command is a postestimation command for {help rcr}.
 {p_end}
 
 {title:Examples:}
 
 {pstd}Setup{p_end}
-{phang2}{cmd:. use "http://www.sfu.ca/~bkrauth/code/rcr_example.dta", clear}{p_end}
+{phang2}{cmd:. use "https://www.sfu.ca/~bkrauth/code/rcr_example.dta", clear}{p_end}
 {phang2}{cmd:. rcr SAT Small_Class White_Asian Girl Free_Lunch White_Teacher Teacher_Experience Masters_Degree}{p_end}
 
 {pstd}If {cmd: test_betax} is executed without arguments, the test will be of betax = 0. {p_end}
@@ -66,7 +71,7 @@ the confidence interval.
 {psee}
 Krauth, Brian V. "Bounding a linear causal effect using relative correlation
 restrictions." Journal of Econometric Methods, 2016.  Working paper version available 
-at {browse "http://www.sfu.ca/~bkrauth/papers/rcr.pdf" : http://www.sfu.ca/~bkrauth/papers/rcr.pdf}
+at {browse "https://www.sfu.ca/~bkrauth/papers/rcr.pdf" : https://www.sfu.ca/~bkrauth/papers/rcr.pdf}
 
 {psee}
 Online:  {help rcr postestimation}

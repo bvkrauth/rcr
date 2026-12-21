@@ -10,11 +10,12 @@ The current general release of the package can be obtained by executing the
 Stata command:
 
 ```stata
-net install rcr, from("http://www.sfu.ca/~bkrauth/code")
+net install rcr, from("https://www.sfu.ca/~bkrauth/code")
 ```
 
 Future general releases will also be posted to that address, so
 you will be able to update using Stata's `adoupdate` command.
+See [NEWS.md](NEWS.md) for the changes in each release.
 
 ### Development releases
 
@@ -43,7 +44,7 @@ also download and execute a sample file by executing the
 Stata commands:
 
 ```stata
-net get rcr, from("http://www.sfu.ca/~bkrauth/code")
+net get rcr, from("https://www.sfu.ca/~bkrauth/code")
 do rcr_example
 ```
 
@@ -59,7 +60,7 @@ When possible, the command will use the Python module.
 The Python module *rcrbounds.py* will be used if you have:
 
 - Stata version 16 or higher.
-- Python installed (and Stata can find it).
+- Python 3.11 or higher installed (and Stata can find it).
 - All required Python modules installed.
 
 The Fortran executable *rcr.exe* will be used otherwise.
@@ -67,12 +68,18 @@ The Fortran executable *rcr.exe* will be used otherwise.
 Use the Stata command `rcr_config` to check your
 configuration and get advice on how to fix it.
 
+Stata's Python integration does not work if Stata's temporary
+folder (`c(tmpdir)`) has a space in its path. In that case `rcr`
+falls back to the Fortran version and says so. To use Python, set
+the `STATATMP` environment variable to a folder whose path has no
+spaces, and restart Stata.
+
 ### Linux
 
 The Python module *rcrbounds.py* will be used if you have:
 
 - Stata version 16 or higher.
-- Python installed (and Stata can find it).
+- Python 3.11 or higher installed (and Stata can find it).
 - All required Python modules installed.
 
 The Fortran executable *rcr* will be used otherwise. Thanks
@@ -91,7 +98,7 @@ configuration and get advice on how to fix it.
 The Python module *rcrbounds.py* will be used if you have:
 
 - Stata version 16 or higher.
-- Python installed (and Stata can find it).
+- Python 3.11 or higher installed (and Stata can find it).
 - All required Python modules installed.
 
 Unfortunately, there is no MacOS executable of the Fortran version,

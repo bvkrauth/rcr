@@ -39,15 +39,20 @@ else {
 
 ***** Things that should produce a warning message but give it a try
 * Outcome and treatment are identical (collinear)
-rcof "noisily rcr SAT SAT White_Asian" == 0
+if inlist("${exe}","python") {
+	rcof "noisily rcr SAT SAT White_Asian" == 498
+}
+else if inlist("${exe}","windows-fortran","unix-fortran") {	
+	rcof "noisily rcr SAT SAT White_Asian" == 0
+}
 * Treatment and control are identical (collinear)
 rcof "noisily rcr SAT Small_Class Small_Class" == 0
 * Outcome and control are identical (collinear)
 * This leads to an error in Unix but not in Windows
-if inlist(c(os),"Windows") {
+if inlist("${exe}","windows-fortran") {
     rcof "noisily rcr SAT Small_Class SAT" == 0
 }
-else if inlist(c(os),"Unix") {
+else {
     rcof "noisily rcr SAT Small_Class SAT" > 0
 }
 * Outcome and control are exactly unrelated
@@ -56,7 +61,7 @@ else if inlist(c(os),"Unix") {
 preserve
 quietly expand 2, generate(unrelated_variable)
 if inlist("${exe}","python") {
-    rcof "noisily rcr SAT Small_Class unrelated_variable" == 0
+    rcof "noisily rcr SAT Small_Class unrelated_variable" == 498
 }
 else if inlist("${exe}","windows-fortran","unix-fortran") {
     rcof "noisily rcr SAT Small_Class unrelated_variable" == 1
@@ -76,6 +81,8 @@ assert reldif( e(betaxCI_L)  , 3.976272660323884 ) <  ${tol}
 * Note the behavior here has changed.  Previously, the program issued an
 * error message when control variables were collinear. Now it just omits
 * variables as needed, just like REG does.
+rcr SAT Small_Class ${controls}
+assert reldif( e(betaxCI_H)  , 6.488085265277207 ) <  ${tol}
 rcr SAT Small_Class ${controls} zero
 assert reldif( e(betaxCI_H)  , 6.488085265277207 ) <  ${tol}
 rcr SAT Small_Class ${controls} Girl

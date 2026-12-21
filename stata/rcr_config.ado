@@ -53,9 +53,17 @@ program define rcr_config, rclass
         else {
             di "  NO, Stata is not detecting a Python installation on your " ///
 			   "computer."
-            di "  You can install one from {browse www.anaconda.com/products/distribution}."
+            di "  You can download one from {browse www.python.org/downloads}."
 			di "  See {browse blog.stata.com/2020/08/18/stata-python-integration-part-1-setting-up-stata-to-use-python/} "
 			di "  for additional instructions and advice." _newline
+            if strpos("`c(tmpdir)'", " ") > 0 {
+                di "  NOTE: Stata's temporary folder (`c(tmpdir)')"
+                di "  has a space in its path. This stops Stata's Python " ///
+                   "integration from working."
+                di "  Set the STATATMP environment variable to a folder " ///
+                   "whose path has no spaces,"
+                di "  then restart Stata." _newline
+            }
             local py = 0
         }
 	}
@@ -75,6 +83,14 @@ program define rcr_config, rclass
 			   "installation."
             di "  You can use{help python: python set exec} to use any " ///
 			   "installation listed above." _newline
+            if strpos("`c(tmpdir)'", " ") > 0 {
+                di "  NOTE: Stata's temporary folder (`c(tmpdir)')"
+                di "  has a space in its path. This stops Stata's Python " ///
+                   "integration from working."
+                di "  Set the STATATMP environment variable to a folder " ///
+                   "whose path has no spaces,"
+                di "  then restart Stata." _newline
+            }
             local py = 0
         }
     }
@@ -97,20 +113,24 @@ program define rcr_config, rclass
 			   "required modules:"
             di "  `missing_modules'" _newline
 			di "To fix this, you have several options:" _newline
-			di "Option 1: Use the Anaconda distribution of Python. " ///
+			di "Option 1: Use the Python Package Installer (pip) to " ///
+			   "install the required packages"
+			di "          for the Python installation that Stata is using. " ///
+			   "Click on (or copy"
+			di "          and run) the following command:"
+			local pipcmd `"shell "`python_exec'" -m pip install `missing_modules'"'
+			di in smcl `"            {stata `"`pipcmd'"':`pipcmd'}"'
+			di "          You may need to restart Stata afterwards." _newline
+			di "Option 2: If Option 1 does not work, see the advice at"
+			di "          {browse blog.stata.com/2020/09/01/stata-python-integration-part-3-how-to-install-python-packages}" _newline
+			di "Option 3: Use the Anaconda distribution of Python. " ///
 			   "Anaconda is designed for use"
 			di "          in data analysis, and includes all of the " ///
 			   "required modules by default." _newline
-			di "          You can download Anaconda at {browse www.anaconda.com/products/distribution}"
-			di "          if it is not already installed on your computer." _newline
+			di "          It is available at {browse www.anaconda.com/products/distribution}." _newline
 			di "          You can then use{help python: python set exec} " ///
 			   "to tell Stata to use Anaconda."
 			di "          (this may require you to restart Stata)" _newline
-			di "Option 2: Use the Python Package Installer (pip) to " ///
-			   "install the required packages"
-			di "          for your current Python installation."
-			di "          See {browse blog.stata.com/2020/09/01/stata-python-integration-part-3-how-to-install-python-packages}"
-			di "          for instructions and advice." _newline
             local py = 0
         }
     }

@@ -5,7 +5,17 @@
 ******************************************************************************
 * Set environment
 clear all
-adopath ++ ../
+* If the optional argument "installed" is given, use the installed RCR version
+* Otherwise, use the version in the folder just below this one
+if regexmatch("`0'", "installed",1) {
+	capture adopath - "../"
+}
+else {
+	adopath ++ ../
+}
+
+* Set scheme for graphs to ensure consistent formatting
+set scheme s2mono
 
 * Get test data
 * Use local version if it exists
@@ -13,7 +23,7 @@ global fname "rcr_example.dta"
 capture confirm file ${fname}
 * Otherwise use the web version
 if (_rc != 0) {
-    global fname "http://www.sfu.ca/~bkrauth/code/rcr_example.dta"
+    global fname "https://www.sfu.ca/~bkrauth/code/rcr_example.dta"
 }
 di "Using data file ${fname}"
 use "${fname}", clear
@@ -33,6 +43,13 @@ else {
     else if "${os}" == "Unix" {
         global exe "unix-fortran"
     }
+}
+
+* Stop and issue an error message if Python is not supported, unless the 
+* optional argument "fortranok" has been provided
+if (regexmatch("`0'", "fortranok",1) == 0) & ("${exe}" != "python") {
+	di as error "Python RCR not available, add FORTRANOK to use Fortran instead"
+	exit 7100
 }
 
 * Set tolerances for numeric comparisons.  The Windows Python version

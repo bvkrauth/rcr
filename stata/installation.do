@@ -2,7 +2,7 @@
 
 ****************** INSTALLATION **********************************
 * Tell stata to look for ado-files at my website
-net from  http://www.sfu.ca/~bkrauth/code
+net from  https://www.sfu.ca/~bkrauth/code
 * Describe what's available in the RCR package
 net describe rcr
 * Install the RCR package

@@ -13,7 +13,7 @@ rcr(
   cluster = NULL,
   na.action,
   model = TRUE,
-  pyobj = TRUE,
+  pyobj = FALSE,
   vceadj = 1
 )
 }
@@ -31,17 +31,20 @@ from which \code{rcr} is called.}
 
 \item{rc_range}{An optional numeric vector of length two indicating
 the assumed range for the relative correlation parameter
-lambda.\code{-Inf} is allowed for the lower bound, and \code{Inf} is
+lambda. \code{-Inf} is allowed for the lower bound, and \code{Inf} is
 allowed for the upper bound.}
 
 \item{subset}{An optional vector specifying a subset of observations
 to be used in the fitting process.}
 
 \item{weights}{An optional vector of weights to be used in the fitting
-process.}
+process. Standard errors treat them as sampling weights.}
 
 \item{cluster}{An optional vector defining groups for cluster-robust
-covariance matrix estimation.}
+covariance matrix estimation. Like \code{weights}, it is looked up
+first in \code{data}, and is subject to \code{subset} and \code{na.action}.
+Without \code{cluster}, the standard errors are still robust to
+heteroskedasticity (see 'Details').}
 
 \item{na.action}{An optional function which indicates what should happen when
 the data contain \code{NA}s. The default is set by the \code{na.action} setting
@@ -49,9 +52,15 @@ of options, and is \code{na.fail} if that is unset. The ‘factory-fresh’
 default is \code{na.omit}. Another possible value is \code{NULL}, no action.
 Value \code{na.exclude} can be useful.}
 
-\item{model, pyobj}{Optional logicals. If \code{TRUE}, the corresponding
-intermediate components of the fit (the model frame and the Python
-object) are returned.}
+\item{model}{An optional logical. If \code{TRUE} (the default), the model
+frame used in the fit is returned as the \code{model} component.}
+
+\item{pyobj}{An optional logical. If \code{TRUE}, the Python results object
+(an \code{RCRResults} object from the rcrbounds Python package) is
+returned as the \code{pyobj} component, for direct access to the Python
+package's methods. The default is \code{FALSE}, since none of the
+methods for \code{rcr} objects need it, and it does not survive
+\code{\link[=saveRDS]{saveRDS()}} and \code{\link[=readRDS]{readRDS()}}.}
 
 \item{vceadj}{An optional adjustment factor to perform degrees-of-freedom
 adjustments for the estimated covariance matrix.  That is,
@@ -65,36 +74,51 @@ a list containing the following components:
 \item{\code{coefficients}}{a named vector of coefficients}
 \item{\code{cov.unscaled}}{the estimated covariance matrix for \code{coefficients}}
 \item{\code{na.action}}{(where relevant) information returned by model.frame on
-the special handling of NAs..}
+the special handling of NAs.}
 \item{\code{xlevels}}{(where relevant) a record of the levels of the factors
-used in fitting..}
+used in fitting.}
 \item{\code{call}}{the matched call.}
 \item{\code{terms}}{the terms object used.}
 \item{\code{model}}{if requested (the default), the model frame used.}
 \item{\code{weights}}{(where relevant) the specified weights.}
 \item{\code{cluster}}{(where relevant) the specified cluster identifier.}
-\item{\code{pyobj}}{if requested (the default), a pointer to the Python object
-returned by \code{\link[=rcr_fit]{rcr_fit()}}. }
+\item{\code{nobs}}{the number of observations used (with positive weight,
+if there are weights).}
+\item{\code{ngroups}}{(where relevant) the number of clusters.}
+\item{\code{rc_range}}{the assumed range for the relative correlation
+parameter.}
+\item{\code{moments}}{the moment vector: the (weighted) averages of the
+cross products of the variables, which are all that the estimates
+use from the data. \code{\link[=rc_curve]{rc_curve()}} and \code{\link[=plot.rcr]{plot.rcr()}} use it.}
+\item{\code{pyobj}}{if requested with \code{pyobj = TRUE}, the Python object
+returned by \code{\link[=rcr_fit]{rcr_fit()}}.}
 }
 }
 \description{
-\code{rcr()} estimates the linear casual effect of a scalar explanatory
+\code{rcr()} estimates the linear causal effect of a scalar explanatory
 variable on a scalar outcome, under a relative correlation restriction
 of the form described in Krauth (2016).
 }
 \details{
-Most of the calculations are done in an external Python function which
-is called by \code{rcr()}. You may need to call the \code{\link[=install_rcrpy]{install_rcrpy()}} function
-to install the package the first time you wish to use this function.
+Most of the calculations are done by the rcrbounds Python package, which
+is called by \code{rcr()}. The first time you use \code{rcr()}, reticulate may take
+a moment to set up a Python environment with that package. If you prefer
+to manage your own Python environment, install the package into it with
+\code{reticulate::py_install("rcrbounds")}.
 
 The \code{formula} argument should be in the form
 \code{outcome ~ treatment | c1 + c2 + c3},
 where \code{outcome} is the outcome variable, \code{treatment} is
 the treatment variable, and \code{c1}, \code{c2}, etc. are the control
 variables.
+
+The standard errors are robust to heteroskedasticity: they are calculated by
+the delta method from the estimated covariance matrix of the sample moments,
+which makes no homoskedasticity assumption. With \code{cluster},
+they are also robust to correlation within clusters.
 }
 \examples{
-\dontshow{if (reticulate::py_module_available("rcrbounds")) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
 # A simple example with default options
 rcr(weight ~ Time | Diet, ChickWeight)
 # Use rc_range to change the range of values for the
@@ -106,10 +130,12 @@ rcr(weight ~ Time | Diet, ChickWeight, rc_range = c(0, 2))
 Krauth, B. V. (2016). "Bounding a linear causal effect using
 relative correlation restrictions"
 \emph{Journal of Econometric Methods} 5(1): 117-141.
+\doi{10.1515/jem-2013-0013}
 }
 \seealso{
 \code{\link[=rcr_fit]{rcr_fit()}} the lower-level model fitting command,
 \code{\link[=coefficients]{coefficients()}} to retrieve coefficient estimates,
+\code{\link[=nobs.rcr]{nobs.rcr()}} to retrieve the number of observations,
 \code{\link[=vcov.rcr]{vcov.rcr()}} to retrieve the covariance matrix,
 \code{\link[=summary.rcr]{summary.rcr()}} to produce a table summarizing results,
 \code{\link[=confint.rcr]{confint.rcr()}} to produce confidence intervals,

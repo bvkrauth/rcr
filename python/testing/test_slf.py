@@ -1,6 +1,7 @@
 """
 TEST_SLF.PY Unit tests for start_logfile()
 """
+
 import os
 import tempfile
 
@@ -15,7 +16,7 @@ def test_slf_basic():
     """set logfile name, open for writing, write the first line"""
     oldlogfile = get_logfile()
     with tempfile.TemporaryDirectory() as tmp:
-        logfile = os.path.join(tmp, 'log.txt')
+        logfile = os.path.join(tmp, "log.txt")
         assert not os.path.exists(logfile)
         start_logfile(logfile)
         assert os.path.exists(logfile)
@@ -30,11 +31,11 @@ def test_slf_none():
 
 
 # Exceptions
-def test_slf_readonly(read_only_file):
+def test_slf_readonly(unwritable_file):
     """warn and continue if read-only file"""
     oldlogfile = get_logfile()
     with pytest.warns(UserWarning, match="Cannot write to logfile"):
-        start_logfile(read_only_file)
+        start_logfile(unwritable_file)
     set_logfile(oldlogfile)
 
 

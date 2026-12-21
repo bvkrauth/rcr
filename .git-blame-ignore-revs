@@ -1,0 +1,6 @@
+# Commits listed here are bulk reformatting with no change in behaviour.
+# GitHub's blame view skips them automatically. For local git blame, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Apply ruff format to all Python code
+0e5dfbf80a9d15c7da37f016a5650ef4b1c3038c

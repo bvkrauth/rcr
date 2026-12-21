@@ -12,6 +12,12 @@
   ylim = NULL,
   col = "black",
   lty = c("solid", "dotted", "dashed"),
+  effect_inf_line = TRUE,
+  rc_inf_line = TRUE,
+  idset = FALSE,
+  idcol = c("#4682B440", "#4682B480"),
+  legend = FALSE,
+  legend_args = list(),
   ...
 )
 }
@@ -26,7 +32,7 @@ to \code{rcr}}
 \item{col}{A vector of colors to be used for the model elements.  \code{col[1]}
 will be the color of the \code{lambda(beta_x)} function, \code{col[2]} will
 be the color of the vertical line depicting \code{effectInf}, and
-\code{col[3]}will be the color of the horizontal line depicting
+\code{col[3]} will be the color of the horizontal line depicting
 \code{rcInf}. If fewer than 3 colors are provided, \code{plot.rcr} will
 cycle through the provided colors. Colors can be provided as
 simple names, or in any other form described in the "Color
@@ -35,35 +41,63 @@ Specification" section of the documentation for \code{\link[=par]{par()}}.}
 \item{lty}{A vector of line types to be used for the model elements. \code{lty[1]}
 will be the type of the \code{lambda(beta_x)} function, \code{lty[2]} will
 be the type of the vertical line depicting \code{effectInf}, and
-\code{lty[3]}will be the type of the horizontal line depicting \code{rcInf}.
+\code{lty[3]} will be the type of the horizontal line depicting \code{rcInf}.
 If fewer than 3 line types are provided, \code{plot.rcr} will cycle
 through the provided line types. Line types can be provided as
 simple names, or in any other form described in the "Line Type
 Specification" section of the documentation for \code{\link[=par]{par()}}.}
 
+\item{effect_inf_line, rc_inf_line}{Logical. Should the lines depicting
+\code{effectInf} and \code{rcInf} be drawn?}
+
+\item{idset}{Logical. Should the plot shade the assumed range of \code{rc}
+(a horizontal band) and the identified set for the effect
+(a vertical band)?}
+
+\item{idcol}{A vector of two colors for the shaded areas: \code{idcol[1]}
+for the range of \code{rc} and \code{idcol[2]} for the identified set.
+Use semi-transparent colors so the curve and the other band
+remain visible.}
+
+\item{legend}{Either \code{FALSE} (no legend), \code{TRUE} (a legend in the top
+right corner) or a position keyword for \code{\link[=legend]{legend()}}, such as
+\code{"bottomleft"}.}
+
+\item{legend_args}{An optional list of further arguments for \code{\link[=legend]{legend()}},
+which override the defaults, such as \code{list(cex = 0.6)} for
+smaller text or \code{list(bg = NA)} for a transparent background.}
+
 \item{...}{Additional graphical parameters to be passed on to
-\code{\link[=plot.default]{plot.default()}}.}
+\code{\link[=plot.default]{plot.default()}}, such as \code{main} for a title.}
 }
 \value{
 \code{plot.rcr()} returns its input object \code{x} invisibly.
 }
 \description{
-\code{plot.rcr()} plots the main results of estimating an RCR model. The plot
-will display three elements: the \code{lambda(beta_x)} function, the value of
-\code{effectInf}, and the value of \code{rcInf}.
+\code{plot.rcr()} plots the main results of estimating an RCR model: the
+\code{lambda(beta_x)} function, the value of \code{effectInf}, and the value of
+\code{rcInf}. Optionally, it also shades the assumed range of \code{rc} and the
+identified set for the effect, and adds a legend.
 }
 \details{
 It is recommended that you create an initial plot with the default
 values of \code{xlim} and \code{ylim}, and then adjust these values as needed
 to zero in on the portion of the graph that is of interest to you.
 
-It is also recommended that you use \code{plot.rcr()} during the same R
-session in which you created the \code{rcr} object using the \code{\link[=rcr]{rcr()}}
-command, and ideally shortly after you create the object. The
-reason for this is that it uses Python code embedded in the
-\code{rcr} object, and this code will typically not be available if the
-current Python session ends (e.g., by an end in the R session).
+\code{plot.rcr()} uses the moment vector stored in the \code{rcr} object, so it
+works on objects saved with \code{\link[=saveRDS]{saveRDS()}} and loaded again (see
+\code{\link[=rc_curve]{rc_curve()}} for the exceptions).
+
+To draw the plot with other graphics packages, get the values of the
+\code{lambda(beta_x)} function from \code{\link[=rc_curve]{rc_curve()}}.
+}
+\examples{
+\dontshow{if (reticulate::py_module_available("rcrbounds")) withAutoprint(\{ # examplesIf}
+result <- rcr(weight ~ Time | Diet, ChickWeight)
+plot(result, xlim = c(0, 20), idset = TRUE, legend = TRUE)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=rcr]{rcr()}} to estimate the model
+\code{\link[=rcr]{rcr()}} to estimate the model, \code{\link[=rc_curve]{rc_curve()}} for the values
+of the \code{lambda(beta_x)} function
 }

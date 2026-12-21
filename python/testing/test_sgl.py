@@ -2,7 +2,6 @@
 TEST_SGL.PY Unit tests for set_logfile() and get_logfile()
 """
 
-
 import numpy as np
 
 from rcrbounds import get_logfile, set_logfile
@@ -51,7 +50,7 @@ def test_sgl_real():
     """ignore real arguments"""
     tmp = get_logfile()
     set_logfile("a string")
-    set_logfile(0.)
+    set_logfile(0.0)
     assert get_logfile() == "a string"
     set_logfile(tmp)
 

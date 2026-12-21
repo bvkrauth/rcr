@@ -10,7 +10,7 @@ rcr_fit(
   rc_range = c(0, 1),
   weights = NULL,
   groupvar = NULL,
-  cov_type = "nonrobust",
+  cov_type = "robust",
   vceadj = 1,
   citype = "conservative",
   cilevel = 95
@@ -21,25 +21,27 @@ rcr_fit(
 endogenous (outcome and treatment) variables
 in the model}
 
-\item{exog}{A matix or \code{data.frame} representing
+\item{exog}{A matrix or \code{data.frame} representing
 the exogenous (control) variables in the model.
 Its first column must be an intercept.}
 
 \item{rc_range}{An optional numeric vector of length two indicating
 the assumed range for the relative correlation parameter
-lambda.\code{-Inf} is allowed for the lower bound, and \code{Inf} is
+lambda. \code{-Inf} is allowed for the lower bound, and \code{Inf} is
 allowed for the upper bound.}
 
 \item{weights}{An optional vector of weights to be used in the fitting
-process.}
+process. Standard errors treat them as sampling weights.}
 
 \item{groupvar}{An optional cluster ID variable for
 cluster-robust covariance matrix estimates,
 or NULL}
 
 \item{cov_type}{The type of covariance matrix to
-estimate, either "\code{nonrobust}" (the
-default) or "\code{cluster}"}
+estimate, either "\code{robust}" (the default, robust to
+heteroskedasticity) or "\code{cluster}" (also robust to
+correlation within the groups given by \code{groupvar}).
+"\code{nonrobust}" is a deprecated name for "\code{robust}"}
 
 \item{vceadj}{An optional adjustment factor to perform degrees-of-freedom
 adjustments for the estimated covariance matrix.  That is,
@@ -69,6 +71,9 @@ class "\code{rcrbounds.RCRResults}" and not a normal R object. All attributes
 \emph{and methods} of the Python object are available within R. See the
 documentation for the Python \code{rcrbounds} module for details on these
 attributes and methods.
+
+Warnings raised by the Python code are re-issued as R warnings, so they
+can be handled with \code{\link[=suppressWarnings]{suppressWarnings()}} or \code{\link[=tryCatch]{tryCatch()}}.
 
 Note that the Python object ceases to exist when the R session ends,
 and cannot be saved in \code{.RData} or any other file. The pointer

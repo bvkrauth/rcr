@@ -1,6 +1,7 @@
 """
 TEST_RP.PY: Unit tests for rcrplot() method
 """
+
 import os
 
 import numpy as np
@@ -59,10 +60,9 @@ def fixture_badin6():
 def fixture_true_result():
     """get true results for test data"""
     outfile = os.path.join(FIXTURE_DIR, "testout1.txt")
-    result = np.asarray(pd.read_csv(outfile,
-                                    delimiter=" ",
-                                    header=None,
-                                    skipinitialspace=True))
+    result = np.asarray(
+        pd.read_csv(outfile, delimiter=" ", header=None, skipinitialspace=True)
+    )
     return result
 
 
@@ -74,6 +74,17 @@ def fixture_read_only_file(tmp_path):
     # mode = infile.stat().st_mode
     infile.chmod(0o444)
     return str(infile)
+
+
+@pytest.fixture(name="unwritable_file")
+def fixture_unwritable_file(read_only_file):
+    """get read only file, skipping the test if it can still be written
+
+    chmod does not stop the root user (e.g., in a container) from writing.
+    """
+    if os.access(read_only_file, os.W_OK):
+        pytest.skip("read-only file is writable by this user")
+    return read_only_file
 
 
 @pytest.fixture(name="infile")
@@ -89,10 +100,12 @@ def fixture_moment_vector(infile):
     return read_data(infile)[3]
 
 
-@pytest.fixture(name="dat")
+@pytest.fixture(name="dat", scope="session")
 def fixture_dat():
-    """get test data from web page"""
-    fname = "http://www.sfu.ca/~bkrauth/code/rcr_example.dta"
+    """get test data (local copy if available, otherwise web page)"""
+    fname = os.path.join(FIXTURE_DIR, "rcr_example.dta")
+    if not os.path.exists(fname):
+        fname = "https://www.sfu.ca/~bkrauth/code/rcr_example.dta"
     return pd.read_stata(fname)
 
 
@@ -125,9 +138,7 @@ def fixture_exog(dat, rcr_formula):
 def fixture_endog_df(dat, rcr_formula):
     """get endogenous variables"""
     # pylint: disable=no-member
-    endog = patsy.dmatrices(rcr_formula,
-                            dat,
-                            return_type="dataframe")[0]
+    endog = patsy.dmatrices(rcr_formula, dat, return_type="dataframe")[0]
     return endog
 
 

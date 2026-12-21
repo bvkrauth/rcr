@@ -165,7 +165,11 @@ button on the Actions tab). The tests are run on virtual machines, and include:
 "Install" tests are conducted on my computer on an installed distribution of the
 RCRBOUNDS package, making sure dependencies are handled correctly.
 
-1. Open a command prompt and go to the `Python` folder.
+1. Create a new (empty) folder, copy the `python/testing` folder to
+   `[new folder]/testing` and `python/pyproject.toml` to
+   `[new folder]/pyproject.toml` (so pytest uses the same settings as in the
+   repo, including failing on unexpected rcrbounds warnings), and go to the
+   new folder.
 2. Create and activate a virtual environment:
    - Create the virtual environment with:  
      `python -m venv .venv`
@@ -180,8 +184,8 @@ RCRBOUNDS package, making sure dependencies are handled correctly.
      `python -m pip install -i https://test.pypi.org/simple/ rcrbounds`
    - To install the local version of the test distribution in the dist folder:  
      `python -m pip install --no-index --find-links="C:\Users\brian\Desktop\GitHub repos\rcr\python\dist" rcrbounds`  
-   - To install the local rcrbounds.py file (including all dependencies) and
-     allow the installation to be editable:  
+   - To install the local rcrbounds.py file (including all dependencies), go to
+     its folder location and allow the installation to be editable:  
      `python -m pip install --editable .`  
      Note that "editable" means changes to rcrbounds.py will be immediately
      reflected in the installed version.
@@ -255,6 +259,8 @@ Open Explorer and go to the `stata/testing` folder.
   - issue an error message if the Python version is unavailable.
 - To use another rcr version:
   - Install it in Stata
+  - Create a new (empty) folder and copy the `stata/testing` folder to
+    `[newfolder]/testing`.
   - Add the "installed" option to your test commands.  For example, you would
     open Stata and run:  
     `do test.do installed`
@@ -272,7 +278,7 @@ Open Explorer and go to the `stata/testing` folder.
 
 1. Open and run `test.do` in Stata.
    - The files `test_rcrplot.do` and `test_bug014.do` generate plots, and use a
-     simple checksum test to compare them to saved postscript files.  
+     simple checksum test to compare them to saved postscript files.
 
 ### Creating a Stata distribution
 
@@ -284,17 +290,23 @@ To update the Stata program:
 4. Run the Stata command:  
    `ado uninstall rcr`  
    to clear out any current installation of the package.
-5. Run the Stata commands:  
+5. Run the Stata command:  
+   `net describe rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")`  
+   and review the description for accuracy and correct version information.  
+6. Run the Stata commands:  
    `net install rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")`  
-   and (optionally)  
+   and  
    `net get rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")`
-6. Run the Stata command  
+7. Run the Stata command  
    `ado describe rcr`  
    to check the version number and date.
-7. Run the Stata command:  
+8. Run the Stata command:  
    `do rcr_example.do`  
    to run a test case.
-8. Transfer the full package of Stata files to the SFU web server, etc.
+9. Transfer the full package of Stata files (everything in the `stata` folder
+   but not its subfolders) to the SFU web server (folder `pub_html/code`).
+10. Repeat steps 3-8 above, replacing the github address with
+    `"https://www.sfu.ca/~bkrauth/code"`.
 
 ## R version
 

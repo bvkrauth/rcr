@@ -56,6 +56,8 @@ def test_script_run(tmp_path, true_result, copy):
 
 def test_script_without_optional_packages(tmp_path, true_result):
     """the script runs with only numpy, pandas and scipy, as Stata requires"""
+    if not os.path.exists(SCRIPTS["python"]):
+        pytest.skip("python copy not present (not running from the repo)")
     infile = os.path.join(FIXTURE_DIR, "testin1.txt")
     outfile = os.path.join(tmp_path, "out.txt")
     logfile = os.path.join(tmp_path, "log.txt")

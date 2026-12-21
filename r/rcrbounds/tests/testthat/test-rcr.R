@@ -14,12 +14,6 @@ skip_if_no_rcrpy <- function() {
 # The PNG snapshots depend on the platform's fonts and graphics device,
 # so they are compared only on the developer's machine. On CI the plots
 # are still drawn, which checks that plot() runs without error.
-# Python releases after 3.0.1 can calculate the rc(effect) function
-# from the moment vector stored in the rcr object
-has_rc_curve <- function() {
-  reticulate::py_has_attr(reticulate::import("rcrbounds"), "rc_curve")
-}
-
 expect_plot_snapshot <- function(path, name) {
   if (isTRUE(as.logical(Sys.getenv("CI")))) {
     expect_true(file.exists(path))
@@ -318,11 +312,6 @@ test_that("rcr works with weights option", {
 
 test_that("weighted standard errors use the sandwich estimator", {
   skip_if_no_rcrpy()
-  # Python rcrbounds 3.0.1 and earlier used a different formula (#114)
-  skip_if_not(
-    reticulate::py_has_attr(reticulate::import("rcrbounds"), "COV_TYPES"),
-    "Python rcrbounds predates the sandwich estimator for weights"
-  )
   testdata <- readRDS(test_path("testdata.rds"))
   f1 <- SAT ~ Small_Class | White_Asian + Girl +
     Free_Lunch + White_Teacher +
@@ -1144,18 +1133,13 @@ test_that("plot method works with missing python object", {
   rcr3 <- readRDS(path)
   expect_true(is.null(rcr2$pyobj))
   expect_true(reticulate::py_is_null_xptr(rcr3$pyobj))
-  if (has_rc_curve()) {
-    # The plot uses the stored moment vector instead
-    expect_no_error(save_png(plot(rcr2)))
-    expect_no_error(save_png(plot(rcr3, idset = TRUE)))
-    expect_equal(rc_curve(rcr3), rc_curve(rcr1))
-    # Objects with neither a moment vector nor a Python object
-    rcr3$moments <- NULL
-    expect_error(plot(rcr3), "neither a moment vector nor a saved python")
-  } else {
-    expect_error(plot(rcr2), "saved python object")
-    expect_error(plot(rcr3), "saved python object")
-  }
+  # The plot uses the stored moment vector instead
+  expect_no_error(save_png(plot(rcr2)))
+  expect_no_error(save_png(plot(rcr3, idset = TRUE)))
+  expect_equal(rc_curve(rcr3), rc_curve(rcr1))
+  # Objects with neither a moment vector nor a Python object
+  rcr3$moments <- NULL
+  expect_error(plot(rcr3), "neither a moment vector nor a saved python")
 })
 
 
@@ -1223,20 +1207,14 @@ test_that("rc_curve returns the lambda(beta_x) function", {
   expect_error(rc_curve(rcr1, effect = "a"), "effect must be")
   expect_error(rc_curve(rcr1, effect = c(1, NA)), "effect must be")
   rcr2 <- rcr(f1, data = testdata, pyobj = FALSE)
-  if (has_rc_curve()) {
-    expect_equal(rc_curve(rcr2), rc_curve(rcr1))
-    # 9 variables (with the intercept): 9 * 10 / 2 - 1 cross products
-    expect_length(rcr1$moments, 44)
-  } else {
-    expect_null(rcr2$moments)
-    expect_error(rc_curve(rcr2), "saved python object")
-  }
+  expect_equal(rc_curve(rcr2), rc_curve(rcr1))
+  # 9 variables (with the intercept): 9 * 10 / 2 - 1 cross products
+  expect_length(rcr1$moments, 44)
 })
 
 
 test_that("rcr does not keep the Python object by default", {
   skip_if_no_rcrpy()
-  skip_if_not(has_rc_curve(), "Python rcrbounds 3.0.1 keeps the Python object")
   testdata <- readRDS(test_path("testdata.rds"))
   f1 <- SAT ~ Small_Class | White_Asian + Girl +
     Free_Lunch + White_Teacher +

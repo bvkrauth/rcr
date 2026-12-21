@@ -24,8 +24,7 @@ First release on CRAN, planned as version 1.0.0.
 * `rcr()` stores the moment vector (`moments`), and `plot()` and
   `rc_curve()` calculate the `lambda(beta_x)` function from it, so they
   work on `rcr` objects loaded from a file or estimated with
-  `pyobj = FALSE`. No method needs the Python object any more. This needs
-  a version of the rcrbounds Python package released after 3.0.1.
+  `pyobj = FALSE`. No method needs the Python object any more.
 * `confint()`, `summary()` and `effect_test()` compute the confidence
   interval and test for the causal effect with the rcrbounds Python
   package's own code, rather than a copy in R, so the R and Python
@@ -49,7 +48,7 @@ First release on CRAN, planned as version 1.0.0.
   `reticulate::py_install("rcrbounds")`. This requires reticulate 1.41 or
   later.
 * The package declares which versions of the rcrbounds Python package it
-  supports (currently >= 3.0.1 and < 4.0), and gives a clear error if an
+  supports (currently >= 3.1.0 and < 4.0), and gives a clear error if an
   unsupported version is installed in a Python environment you manage
   yourself.
 * New `nobs()` method. `rcr()` results now include the number of
@@ -73,9 +72,7 @@ First release on CRAN, planned as version 1.0.0.
   estimator, which treats the weights as sampling weights, with or
   without `cluster` (#114). Before, the standard errors without `cluster`
   used a different formula, and those with both `cluster` and `weights`
-  did not add up the weighted scores within each cluster. This fix is in
-  the rcrbounds Python package, so it needs a version released after
-  3.0.1.
+  did not add up the weighted scores within each cluster.
 * `cluster` is now evaluated like `weights`: it can name a column of
   `data`, and it is subject to `subset` and `na.action`. Before,
   `cluster = id` failed unless `id` existed outside `data`, and clustering

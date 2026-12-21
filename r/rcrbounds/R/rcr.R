@@ -6,7 +6,7 @@ rcrpy <- NULL
 # tested against, in CI) and below rcrpy_version_max (the next major
 # release, which may change the API). Raise rcrpy_version_min to the
 # latest Python release before each R release.
-rcrpy_version_min <- "3.0.1"
+rcrpy_version_min <- "3.1.0"
 rcrpy_version_max <- "4.0"
 
 # Whether the installed Python package has been checked (see
@@ -277,7 +277,6 @@ rcr <- function(formula,
   } else {
     cov_type <- "cluster"
   }
-  pyobj_default <- missing(pyobj)
   result <- list()
   if ((!is.numeric(rc_range)) | (length(rc_range) != 2)) {
     stop("Invalid rc_range")
@@ -301,14 +300,7 @@ rcr <- function(formula,
   if (model) {
     result$model <- mf
   }
-  # Python releases before rc_curve() have no public moment_vector(), and
-  # plot() needs the Python object instead, so keep it unless asked not to
-  # (TODO: remove this when rcrpy_version_min is raised past 3.0.1)
-  if (reticulate::py_has_attr(rcrpy, "rc_curve")) {
-    result$moments <- as.numeric(python_result$model$moment_vector())
-  } else if (pyobj_default) {
-    pyobj <- TRUE
-  }
+  result$moments <- as.numeric(python_result$model$moment_vector())
   if (pyobj) {
     result$pyobj <- python_result
   }
@@ -380,13 +372,6 @@ rcr_fit <- function(endog,
                     citype = "conservative",
                     cilevel = 95) {
   check_rcrpy_version()
-  # Releases of the Python package before COV_TYPES was added call the
-  # same standard errors "nonrobust"
-  # TODO: remove when rcrpy_version_min is raised past 3.0.1
-  if (identical(cov_type, "robust") &&
-    !reticulate::py_has_attr(rcrpy, "COV_TYPES")) {
-    cov_type <- "nonrobust"
-  }
   if (!is.null(weights)) {
     weights <- reticulate::np_array(weights)
   }
@@ -756,8 +741,7 @@ effect_test <- function(object, h0 = 0.0) {
 #'
 #' `rc_curve()` calculates the function from the moment vector stored in
 #' the `rcr` object, so it works on objects saved with [saveRDS()] and
-#' loaded again. Objects from earlier versions of the package, or
-#' estimated with version 3.0.1 or earlier of the Python package, have no
+#' loaded again. Objects from earlier versions of the package have no
 #' moment vector, and need the Python object saved in the `rcr` object
 #' instead, which is available only in the R session in which the model
 #' was estimated.
@@ -779,7 +763,7 @@ rc_curve <- function(object,
     stop("effect must be a numeric vector with no missing values")
   }
   effect <- reticulate::np_array(as.numeric(effect))
-  if (!is.null(object$moments) && reticulate::py_has_attr(rcrpy, "rc_curve")) {
+  if (!is.null(object$moments)) {
     vals <- with_py_warnings(rcrpy$rc_curve(
       reticulate::np_array(object$moments), effect, TRUE
     ))

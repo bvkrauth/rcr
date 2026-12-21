@@ -15,6 +15,7 @@ net install rcr, from("https://www.sfu.ca/~bkrauth/code")
 
 Future general releases will also be posted to that address, so
 you will be able to update using Stata's `adoupdate` command.
+See [NEWS.md](NEWS.md) for the changes in each release.
 
 ### Development releases
 
@@ -59,7 +60,7 @@ When possible, the command will use the Python module.
 The Python module *rcrbounds.py* will be used if you have:
 
 - Stata version 16 or higher.
-- Python installed (and Stata can find it).
+- Python 3.11 or higher installed (and Stata can find it).
 - All required Python modules installed.
 
 The Fortran executable *rcr.exe* will be used otherwise.
@@ -78,7 +79,7 @@ spaces, and restart Stata.
 The Python module *rcrbounds.py* will be used if you have:
 
 - Stata version 16 or higher.
-- Python installed (and Stata can find it).
+- Python 3.11 or higher installed (and Stata can find it).
 - All required Python modules installed.
 
 The Fortran executable *rcr* will be used otherwise. Thanks
@@ -97,7 +98,7 @@ configuration and get advice on how to fix it.
 The Python module *rcrbounds.py* will be used if you have:
 
 - Stata version 16 or higher.
-- Python installed (and Stata can find it).
+- Python 3.11 or higher installed (and Stata can find it).
 - All required Python modules installed.
 
 Unfortunately, there is no MacOS executable of the Fortran version,

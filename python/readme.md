@@ -11,7 +11,8 @@ and can be installed by executing:
 ```
 pip install rcrbounds
 ```
-from the command line.
+from the command line. It requires Python 3.11 or later.
+See [NEWS.md](NEWS.md) for the changes in each release.
 
 ## Usage
 

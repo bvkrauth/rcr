@@ -19,9 +19,18 @@ rcr SAT Small_Class ${controls}
 savedresults save basic e()
 local spdir "`c(tmpdir)'/rcr path test"
 capture mkdir "`spdir'"
+if "${os}" == "Windows" {
+    local fortran_exe "rcr.exe"
+}
+else if "${os}" == "Unix" {
+    local fortran_exe "rcr"
+}
+
 foreach f in rcr.ado rcr_config.ado rcrbounds.py rcr_estat.ado ///
-    rcr_predict.ado rcrplot.ado rcr.exe rcr {
-    capture copy "../`f'" "`spdir'/`f'", replace
+    rcr_predict.ado rcrplot.ado `fortran_exe' {
+	findfile "`f'"
+	local fn = r(fn)
+    capture copy "`fn'" "`spdir'/`f'", replace
 }
 adopath - ../
 adopath ++ "`spdir'"
@@ -48,7 +57,7 @@ adopath - "`spdir'"
 adopath ++ ../
 discard
 foreach f in rcr.ado rcr_config.ado rcrbounds.py rcr_estat.ado ///
-    rcr_predict.ado rcrplot.ado rcr.exe rcr {
+    rcr_predict.ado rcrplot.ado `fortran_exe' {
     capture erase "`spdir'/`f'"
 }
 capture rmdir "`spdir'"

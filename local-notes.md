@@ -165,8 +165,11 @@ button on the Actions tab). The tests are run on virtual machines, and include:
 "Install" tests are conducted on my computer on an installed distribution of the
 RCRBOUNDS package, making sure dependencies are handled correctly.
 
-1. Create a new (empty) folder and copy the `python/testing` folder to
-   `[new folder]/testing`.
+1. Create a new (empty) folder, copy the `python/testing` folder to
+   `[new folder]/testing` and `python/pyproject.toml` to
+   `[new folder]/pyproject.toml` (so pytest uses the same settings as in the
+   repo, including failing on unexpected rcrbounds warnings), and go to the
+   new folder.
 2. Create and activate a virtual environment:
    - Create the virtual environment with:  
      `python -m venv .venv`
@@ -301,8 +304,7 @@ To update the Stata program:
    `do rcr_example.do`  
    to run a test case.
 9. Transfer the full package of Stata files (everything in the `stata` folder
-   but not its subfolders to the SFU web server
-   (`bkrauth@rock.its.sfu.ca/pub_html/code`).
+   but not its subfolders) to the SFU web server (folder `pub_html/code`).
 10. Repeat steps 3-8 above, replacing the github address with
     `"https://www.sfu.ca/~bkrauth/code"`.
 

@@ -55,7 +55,7 @@ To see how the command works, you can call `help rcr`.  You can also download
 and execute a sample file by executing the Stata commands:
 
 ```stata
-net get rcr, from(""https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")
+net get rcr, from("https://raw.githubusercontent.com/bvkrauth/rcr/master/stata/")
 do rcr_example
 ```
 
@@ -113,8 +113,8 @@ The Python module *rcrbounds.py* will be used if you have:
 Unfortunately, there is no MacOS executable of the Fortran version, so the
 requirements above must be satisfied to use the `rcr` command.
 
-Use the Stata command `rcr_config` to check your
-configuration and get advice on how to fix it.
+Use the Stata command `rcr_config` to check your configuration and get advice on
+how to fix it.
 
 ## Support
 

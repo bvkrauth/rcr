@@ -28,8 +28,8 @@ else if "${os}" == "Unix" {
 
 foreach f in rcr.ado rcr_config.ado rcrbounds.py rcr_estat.ado ///
     rcr_predict.ado rcrplot.ado `fortran_exe' {
-	findfile "`f'"
-	local fn = r(fn)
+    findfile "`f'"
+    local fn = r(fn)
     capture copy "`fn'" "`spdir'/`f'", replace
 }
 adopath - ../

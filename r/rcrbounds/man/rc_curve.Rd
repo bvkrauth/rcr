@@ -31,8 +31,7 @@ drawn as a line.
 
 \code{rc_curve()} calculates the function from the moment vector stored in
 the \code{rcr} object, so it works on objects saved with \code{\link[=saveRDS]{saveRDS()}} and
-loaded again. Objects from earlier versions of the package, or
-estimated with version 3.0.1 or earlier of the Python package, have no
+loaded again. Objects from earlier versions of the package have no
 moment vector, and need the Python object saved in the \code{rcr} object
 instead, which is available only in the R session in which the model
 was estimated.
